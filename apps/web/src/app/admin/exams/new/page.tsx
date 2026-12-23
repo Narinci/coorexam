@@ -23,7 +23,7 @@ export default function CreateExamPage() {
   const [tab, setTab] = useState("questions");
   const [importNotice, setImportNotice] = useState<string | null>(null);
 
-  const [companyId, setCompanyId] = useState(COMPANIES[0].slug);
+  const [companyId, setCompanyId] = useState(COMPANIES[0]?.slug ?? "");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
 

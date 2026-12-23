@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "db:push": "drizzle-kit push",
-    "db:triggers": "node --env-file=.env src/server/db/apply-triggers.mjs"
+    "db:triggers": "node --env-file=.env src/server/db/apply-triggers.mjs",
+    "db:superadmin": "node --env-file=.env src/server/db/create-superadmin.mjs"
   },
   "dependencies": {
     "@coreexam/shared": "workspace:*",

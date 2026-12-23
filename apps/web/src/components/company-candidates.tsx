@@ -14,11 +14,7 @@ interface CandidateItem {
   accessCode: string;
 }
 
-const INITIAL_CANDIDATES: CandidateItem[] = [
-  { id: "c1", companySlug: "narinci-academy", fullName: "Tural Hasanov", email: "tural@narinci.io", accessCode: "K7M4-P9Q2" },
-  { id: "c2", companySlug: "narinci-academy", fullName: "Aysel Mammadova", email: "aysel@narinci.io", accessCode: "R3W8-V5N6" },
-  { id: "c3", companySlug: "caspian-tech", fullName: "Nigar Aliyeva", email: "nigar@caspian.tech", accessCode: "H2X9-T4B7" },
-];
+const INITIAL_CANDIDATES: CandidateItem[] = [];
 
 const CODE_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 

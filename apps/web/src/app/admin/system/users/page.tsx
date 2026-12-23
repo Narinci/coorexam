@@ -16,16 +16,12 @@ interface UserRow {
 
 export default function SystemUsersPage() {
   const [actingAs, setActingAs] = useState<"superadmin" | "system_admin">("superadmin");
-  const [users, setUsers] = useState<UserRow[]>([
-    { id: "0", fullName: "Platform Owner", email: "owner@narinci.io", role: "superadmin", organization: "Platform" },
-    { id: "1", fullName: "Leyla Mammadova", email: "leyla@narinci.io", role: "system_admin", organization: "Platform" },
-    { id: "2", fullName: "Rashad Aliyev", email: "rashad@caspian.tech", role: "company_admin", organization: "Caspian Tech Corp" },
-  ]);
+  const [users, setUsers] = useState<UserRow[]>([]);
   const [open, setOpen] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("company_admin");
-  const [organization, setOrganization] = useState("Narinci Academy");
+  const [organization, setOrganization] = useState("");
 
   const allowedRoles: Role[] = (["system_admin", "company_admin"] as const).filter((target) =>
     canCreateUserWithRole(actingAs, target),

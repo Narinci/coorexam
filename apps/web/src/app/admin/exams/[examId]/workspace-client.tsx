@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent } from "react";
-import { CheckCircle2, Clock, Download, FileJson, Plus, ShieldAlert, Trash2, Upload } from "lucide-react";
+import { Download, FileJson, Plus, Trash2, Upload } from "lucide-react";
 import {
   QUESTION_IMPORT_TEMPLATE,
   parseQuestionsJson,
@@ -18,26 +18,7 @@ interface WorkspaceQuestion extends PublishQuestionInput {
   prompt: string;
 }
 
-const SAMPLE_RESULTS: ResultExportRow[] = [
-  {
-    candidateName: "Nigar Aliyeva",
-    email: "nigar@caspian.tech",
-    autoPoints: 40,
-    manualPoints: 48,
-    maxPoints: 100,
-    status: "Passed",
-    submittedAt: "2026-12-24T10:42:00Z",
-  },
-  {
-    candidateName: "Tural Hasanov",
-    email: "tural@narinci.io",
-    autoPoints: 30,
-    manualPoints: 22,
-    maxPoints: 100,
-    status: "Failed",
-    submittedAt: "2026-12-24T10:55:00Z",
-  },
-];
+const SAMPLE_RESULTS: ResultExportRow[] = [];
 
 export default function ExamWorkspaceClient({ examId }: { examId: string }) {
   const questionFileRef = useRef<HTMLInputElement>(null);
@@ -50,26 +31,7 @@ export default function ExamWorkspaceClient({ examId }: { examId: string }) {
   const [deleteDelayHours, setDeleteDelayHours] = useState(24);
   const [scheduledDeleteMsg, setScheduledDeleteMsg] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<string | null>(null);
-  const [questions, setQuestions] = useState<WorkspaceQuestion[]>([
-    {
-      id: "q1",
-      type: "multiple_choice",
-      prompt: "Which HTTP status code indicates an unauthenticated request?",
-      points: 40,
-      options: [
-        { id: "a", text: "401 Unauthorized" },
-        { id: "b", text: "403 Forbidden" },
-        { id: "c", text: "409 Conflict" },
-      ],
-      correctOptionIds: ["a"],
-    },
-    {
-      id: "q2",
-      type: "open_text",
-      prompt: "Explain how syncVersion prevents stale offline writes from overwriting newer answers.",
-      points: 60,
-    },
-  ]);
+  const [questions, setQuestions] = useState<WorkspaceQuestion[]>([]);
 
   const [newPrompt, setNewPrompt] = useState("");
   const [newPoints, setNewPoints] = useState(20);
@@ -146,9 +108,9 @@ export default function ExamWorkspaceClient({ examId }: { examId: string }) {
         onChange={setTab}
         items={[
           { id: "questions", label: "Questions", count: questions.length },
-          { id: "candidates", label: "Candidates", count: 2 },
+          { id: "candidates", label: "Candidates", count: 0 },
           { id: "results", label: "Results", count: SAMPLE_RESULTS.length },
-          { id: "reports", label: "Reports", count: 1 },
+          { id: "reports", label: "Reports", count: 0 },
           { id: "settings", label: "Settings" },
         ]}
       >
@@ -238,26 +200,7 @@ export default function ExamWorkspaceClient({ examId }: { examId: string }) {
           <DataTable
             headers={["Candidate", "Status", "Time left", "Controls"]}
             empty="No candidates enrolled."
-            rows={[
-              [
-                "Nigar Aliyeva",
-                <Badge key="c1-s" tone="live">In progress</Badge>,
-                <span key="c1-t" className="font-mono text-xs">42:18</span>,
-                <div key="c1-a" className="flex gap-2">
-                  <Button size="sm" variant="secondary">
-                    <Clock className="h-3.5 w-3.5" />
-                    +10 min
-                  </Button>
-                  <Button size="sm" variant="ghost">Reset session</Button>
-                </div>,
-              ],
-              [
-                "Tural Hasanov",
-                <Badge key="c2-s" tone="neutral">Not started</Badge>,
-                <span key="c2-t" className="font-mono text-xs">90:00</span>,
-                <Button key="c2-a" size="sm" variant="secondary">Print access code</Button>,
-              ],
-            ]}
+            rows={[]}
           />
         ) : null}
 
@@ -298,20 +241,7 @@ export default function ExamWorkspaceClient({ examId }: { examId: string }) {
           <DataTable
             headers={["Question", "Candidate report", "Status", "Action"]}
             empty="No flagged questions."
-            rows={[
-              [
-                <span key="rep1-q" className="font-mono text-xs">Q1</span>,
-                "Option C wording is ambiguous",
-                <Badge key="rep1-s" tone="danger">
-                  <ShieldAlert className="h-3 w-3" />
-                  Open
-                </Badge>,
-                <Button key="rep1-a" size="sm" variant="secondary">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Mark resolved
-                </Button>,
-              ],
-            ]}
+            rows={[]}
           />
         ) : null}
 

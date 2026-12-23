@@ -19,24 +19,7 @@ const NOW = new Date("2026-12-24T12:00:00Z");
 
 export default function TrashBinPage() {
   const [retentionHours, setRetentionHours] = useState(24);
-  const [items, setItems] = useState<TrashItem[]>([
-    {
-      id: "t1",
-      kind: "Exam",
-      name: "Q4 Backend Certification",
-      candidateRecords: 48,
-      deletedAt: new Date("2026-12-24T06:00:00Z"),
-      scheduledPurgeAt: computeScheduledPurgeAt(new Date("2026-12-24T06:00:00Z"), 24),
-    },
-    {
-      id: "t2",
-      kind: "Exam",
-      name: "Legacy Onboarding Test",
-      candidateRecords: 12,
-      deletedAt: new Date("2026-12-22T09:00:00Z"),
-      scheduledPurgeAt: computeScheduledPurgeAt(new Date("2026-12-22T09:00:00Z"), 24),
-    },
-  ]);
+  const [items, setItems] = useState<TrashItem[]>([]);
 
   function updateRetentionPolicy(hours: number) {
     setRetentionHours(hours);

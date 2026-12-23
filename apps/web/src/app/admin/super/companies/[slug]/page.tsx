@@ -8,7 +8,16 @@ import { getCompanyBySlug, getExamsForCompany } from "@/lib/companies";
 
 async function CompanyExamsView({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const company = getCompanyBySlug(slug);
+  const company = getCompanyBySlug(slug) ?? {
+    id: slug,
+    name: slug,
+    slug,
+    accentColor: "#f05a1a",
+    managers: 0,
+    candidates: 0,
+    passRate: "0%",
+    status: "Active" as const,
+  };
   const exams = getExamsForCompany(company.slug);
 
   return (

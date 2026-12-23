@@ -19,13 +19,13 @@ import { AdminShell } from "@/components/admin-shell";
 import { COMPANIES, getExamsForCompany, type CompanyRecord } from "@/lib/companies";
 
 const platformActivity = [
-  { label: "Mon", shortLabel: "M", value: 120, displayValue: "120" },
-  { label: "Tue", shortLabel: "T", value: 185, displayValue: "185" },
-  { label: "Wed", shortLabel: "W", value: 240, displayValue: "240" },
-  { label: "Thu", shortLabel: "T", value: 195, displayValue: "195" },
-  { label: "Fri", shortLabel: "F", value: 290, displayValue: "290" },
-  { label: "Sat", shortLabel: "S", value: 140, displayValue: "140" },
-  { label: "Sun", shortLabel: "S", value: 165, displayValue: "165" },
+  { label: "Mon", shortLabel: "M", value: 0, displayValue: "0" },
+  { label: "Tue", shortLabel: "T", value: 0, displayValue: "0" },
+  { label: "Wed", shortLabel: "W", value: 0, displayValue: "0" },
+  { label: "Thu", shortLabel: "T", value: 0, displayValue: "0" },
+  { label: "Fri", shortLabel: "F", value: 0, displayValue: "0" },
+  { label: "Sat", shortLabel: "S", value: 0, displayValue: "0" },
+  { label: "Sun", shortLabel: "S", value: 0, displayValue: "0" },
 ];
 
 export default function SuperAdminPage() {
@@ -90,7 +90,7 @@ export default function SuperAdminPage() {
           <LollipopChart
             title="Sessions"
             subtitle="Completed exams by day"
-            headline="1,335"
+            headline="0"
             headlineNote="Last 7 days"
             icon={<Building2 className="h-5 w-5" />}
             points={platformActivity}
@@ -100,9 +100,9 @@ export default function SuperAdminPage() {
           <SegmentedProgress
             title="Users"
             segments={[
-              { label: "Candidates", value: 230, bars: 12, tone: "muted" },
-              { label: "Managers", value: 6, bars: 8, tone: "accent" },
-              { label: "Sys Admins", value: 2, bars: 5, tone: "dark" },
+              { label: "Candidates", value: orgs.reduce((s, o) => s + o.candidates, 0), bars: 6, tone: "muted" },
+              { label: "Managers", value: orgs.reduce((s, o) => s + o.managers, 0), bars: 4, tone: "accent" },
+              { label: "Sys Admins", value: 0, bars: 2, tone: "dark" },
             ]}
           />
         </div>

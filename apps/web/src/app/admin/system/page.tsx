@@ -21,10 +21,10 @@ export default function SystemAdminPage() {
 
       <StatStrip
         items={[
-          { label: "Companies", value: 2, detail: "Managed tenants" },
-          { label: "Live exams", value: 2, detail: "Currently running" },
-          { label: "Company Managers", value: 6, detail: "Can be provisioned here" },
-          { label: "Trash bin", value: 2, detail: "Restorable items" },
+          { label: "Companies", value: 0 },
+          { label: "Live exams", value: 0 },
+          { label: "Company Managers", value: 0 },
+          { label: "Trash bin", value: 0 },
         ]}
       />
 
