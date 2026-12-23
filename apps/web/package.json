@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "db:triggers": "node --env-file=.env src/server/db/apply-triggers.mjs"
   },
   "dependencies": {
     "@coreexam/shared": "workspace:*",
