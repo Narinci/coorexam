@@ -25,6 +25,8 @@ describe("role permissions", () => {
     expect(canCreateUserWithRole("system_admin", "company_admin")).toBe(true);
     expect(canCreateUserWithRole("system_admin", "candidate")).toBe(true);
 
-    expect(canCreateUserWithRole("company_admin", "candidate")).toBe(false);
+    expect(canCreateUserWithRole("company_admin", "candidate")).toBe(true);
+    expect(canCreateUserWithRole("company_admin", "company_admin")).toBe(false);
+    expect(canCreateUserWithRole("company_admin", "system_admin")).toBe(false);
   });
 });

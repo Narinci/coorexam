@@ -18,5 +18,8 @@ export function canCreateUserWithRole(actorRole: Role, targetRole: Role): boolea
   if (actorRole === "system_admin") {
     return targetRole === "company_admin" || targetRole === "candidate";
   }
+  if (actorRole === "company_admin") {
+    return targetRole === "candidate";
+  }
   return false;
 }
