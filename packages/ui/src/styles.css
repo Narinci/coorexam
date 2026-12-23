@@ -3,28 +3,32 @@
 @source "./";
 
 :root {
+  --canvas: #eef1f5;
   --surface: #ffffff;
-  --surface-subtle: #f5f6f8;
+  --surface-subtle: #f4f6f9;
   --surface-elevated: #ffffff;
-  --ink: #0f172a;
-  --ink-muted: #526074;
+  --ink: #14181f;
+  --ink-muted: #6b7280;
   --accent: #f05a1a;
   --accent-hover: #d94c12;
   --accent-ink: #ffffff;
-  --border: #e2e6ec;
-  --border-strong: #cbd3df;
+  --chart-node: #6488b8;
+  --border: #e5e8ef;
+  --border-strong: #d3d9e4;
   --status-live: #15803d;
   --status-live-bg: #ecfdf3;
   --status-warn: #b45309;
   --status-warn-bg: #fffbeb;
   --status-danger: #dc2626;
   --status-danger-bg: #fef2f2;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --shadow-card: 0 2px 18px rgba(20, 24, 31, 0.04);
 }
 
 @theme inline {
+  --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-subtle: var(--surface-subtle);
   --color-surface-elevated: var(--surface-elevated);
@@ -33,6 +37,7 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-ink: var(--accent-ink);
+  --color-chart-node: var(--chart-node);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-status-live: var(--status-live);
@@ -47,7 +52,7 @@
 
 html,
 body {
-  background: var(--surface);
+  background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;

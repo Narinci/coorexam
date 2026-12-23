@@ -12,18 +12,18 @@ export function DataTable({
 }) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-[var(--radius-lg)] border border-dashed border-border-strong py-12 text-center text-sm font-medium text-ink-muted">
+      <div className="rounded-[var(--radius-lg)] border border-dashed border-border-strong bg-surface py-12 text-center text-sm font-medium text-ink-muted">
         {empty}
       </div>
     );
   }
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-border">
+    <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-border/70 bg-surface shadow-[var(--shadow-card)]">
       <table className="w-full border-collapse text-left text-sm">
-        <thead className="border-b border-border bg-surface-subtle">
+        <thead className="border-b border-border bg-surface-subtle/70">
           <tr>
             {headers.map((header) => (
-              <th key={header} className="px-4 py-3 text-xs font-bold text-ink-muted">
+              <th key={header} className="px-5 py-3.5 text-xs font-bold text-ink-muted">
                 {header}
               </th>
             ))}
@@ -33,7 +33,7 @@ export function DataTable({
           {rows.map((cells, rowIndex) => (
             <tr key={rowIndex} className="hover:bg-surface-subtle/60">
               {cells.map((cell, cellIndex) => (
-                <td key={cellIndex} className={cn("px-4 py-3 font-medium text-ink", cellIndex === 0 && "font-bold")}>
+                <td key={cellIndex} className={cn("px-5 py-4 font-medium text-ink", cellIndex === 0 && "font-bold")}>
                   {cell}
                 </td>
               ))}
