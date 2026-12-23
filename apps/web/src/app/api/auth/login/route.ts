@@ -34,9 +34,10 @@ export async function POST(request: Request) {
       companyId = org.id;
     }
 
+    const email = parsed.data.email.trim().toLowerCase();
     const whereClause = companyId
-      ? and(eq(users.email, parsed.data.email.toLowerCase()), eq(users.companyId, companyId))
-      : eq(users.email, parsed.data.email.toLowerCase());
+      ? and(eq(users.email, email), eq(users.companyId, companyId))
+      : eq(users.email, email);
 
     const [user] = await db.select().from(users).where(whereClause).limit(1);
     if (!user || !user.passwordHash || user.role === "candidate") {
