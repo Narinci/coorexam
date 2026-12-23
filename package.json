@@ -1,0 +1,17 @@
+{
+  "name": "coreexam",
+  "private": true,
+  "scripts": {
+    "dev:web": "pnpm --filter @coreexam/web dev",
+    "dev:desktop": "pnpm --filter @coreexam/desktop tauri dev",
+    "build:web": "pnpm --filter @coreexam/web build",
+    "build:desktop": "pnpm --filter @coreexam/desktop tauri build",
+    "lint": "pnpm -r lint",
+    "test": "vitest run",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
