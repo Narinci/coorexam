@@ -30,6 +30,7 @@ const navBySection: Record<PortalSection, Array<{ href: string; label: string; i
   ],
   system: [
     { href: "/admin/system", label: "Overview", icon: <ShieldCheck className="h-4 w-4" /> },
+    { href: "/admin/super", label: "Companies", icon: <Building2 className="h-4 w-4" /> },
     { href: "/admin/exams/new", label: "Create exam", icon: <FilePlus2 className="h-4 w-4" /> },
     { href: "/admin/system/users", label: "Administrators", icon: <Users className="h-4 w-4" /> },
     { href: "/admin/system/logs", label: "Security logs", icon: <ScrollText className="h-4 w-4" /> },
