@@ -15,25 +15,40 @@ const client = createClient({
 
 const existing = await client.execute("SELECT id, email FROM users WHERE role = 'superadmin' LIMIT 1");
 if (existing.rows.length > 0 && !resetMode) {
-  console.error(`Super Admin already exists (${existing.rows[0].email}). Run with --reset to update password.`);
+  console.error(`Super Admin already exists (${existing.rows[0].email}). Run with --reset to update email or password.`);
   process.exit(1);
 }
 
 const rl = createInterface({ input, output });
 try {
   if (existing.rows.length > 0 && resetMode) {
-    const password = (await rl.question("New password (min 8 chars): ")).trim();
-    const confirm = (await rl.question("Confirm password: ")).trim();
-    if (password.length < 8 || password !== confirm) {
-      console.error("Passwords must match and be at least 8 characters.");
+    const currentEmail = String(existing.rows[0].email);
+    const newEmailInput = (await rl.question(`New email (press Enter to keep ${currentEmail}): `)).trim().toLowerCase();
+    const nextEmail = newEmailInput || currentEmail;
+    if (!nextEmail.includes("@")) {
+      console.error("Invalid email.");
       process.exit(1);
     }
-    const passwordHash = await hashPassword(password);
-    await client.execute({
-      sql: "UPDATE users SET password_hash = ? WHERE id = ?",
-      args: [passwordHash, existing.rows[0].id],
-    });
-    console.log(`Super Admin password updated for ${existing.rows[0].email}`);
+
+    const password = (await rl.question("New password (press Enter to keep current, min 8 chars): ")).trim();
+    if (password) {
+      const confirm = (await rl.question("Confirm password: ")).trim();
+      if (password.length < 8 || password !== confirm) {
+        console.error("Passwords must match and be at least 8 characters.");
+        process.exit(1);
+      }
+      const passwordHash = await hashPassword(password);
+      await client.execute({
+        sql: "UPDATE users SET email = ?, password_hash = ? WHERE id = ?",
+        args: [nextEmail, passwordHash, existing.rows[0].id],
+      });
+    } else {
+      await client.execute({
+        sql: "UPDATE users SET email = ? WHERE id = ?",
+        args: [nextEmail, existing.rows[0].id],
+      });
+    }
+    console.log(`Super Admin updated: ${nextEmail}`);
   } else {
     const fullName = (await rl.question("Full name: ")).trim();
     const email = (await rl.question("Email: ")).trim().toLowerCase();
