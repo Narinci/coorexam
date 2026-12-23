@@ -29,6 +29,7 @@ export const organizations = pgTable("organizations", {
   loginMessage: text("login_message").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  scheduledPurgeAt: timestamp("scheduled_purge_at", { withTimezone: true }),
 });
 
 export const users = pgTable(
@@ -91,6 +92,7 @@ export const exams = pgTable("exams", {
   maxViolations: integer("max_violations").notNull().default(3),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  scheduledPurgeAt: timestamp("scheduled_purge_at", { withTimezone: true }),
 });
 
 export const categories = pgTable("categories", {
@@ -112,6 +114,7 @@ export const questions = pgTable("questions", {
   correctOptionIds: jsonb("correct_option_ids").$type<string[]>().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  scheduledPurgeAt: timestamp("scheduled_purge_at", { withTimezone: true }),
 });
 
 export const examSessions = pgTable(

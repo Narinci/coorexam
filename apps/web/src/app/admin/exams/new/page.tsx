@@ -1,18 +1,27 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { CalendarClock, CheckCircle2, Plus, ShieldAlert, Shuffle, Trash2 } from "lucide-react";
-import { validateExamForPublish, type PublishQuestionInput, type QuestionType } from "@coreexam/shared";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { CalendarClock, CheckCircle2, Download, FileJson, Plus, ShieldAlert, Shuffle, Trash2, Upload } from "lucide-react";
+import {
+  QUESTION_IMPORT_TEMPLATE,
+  parseQuestionsJson,
+  validateExamForPublish,
+  type PublishQuestionInput,
+  type QuestionType,
+} from "@coreexam/shared";
 import { Badge, Button, Field, Input, PageHeader, Panel, Select, Tabs, Textarea } from "@coreexam/ui";
 import { AdminShell } from "@/components/admin-shell";
 import { COMPANIES } from "@/lib/companies";
+import { downloadJson } from "@/lib/download";
 
 interface DraftQuestion extends PublishQuestionInput {
   prompt: string;
 }
 
 export default function CreateExamPage() {
+  const questionFileRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState("questions");
+  const [importNotice, setImportNotice] = useState<string | null>(null);
 
   const [companyId, setCompanyId] = useState(COMPANIES[0].slug);
   const [title, setTitle] = useState("");
@@ -84,6 +93,27 @@ export default function CreateExamPage() {
     setQuestions((prev) => prev.filter((q) => q.id !== id));
   }
 
+  async function handleImportQuestions(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const parsed = parseQuestionsJson(await file.text());
+    event.target.value = "";
+    if (!parsed.ok) {
+      setImportNotice(parsed.error);
+      return;
+    }
+    const added: DraftQuestion[] = parsed.items.map((item, idx) => ({
+      id: `imp-${Date.now()}-${idx}`,
+      type: item.type,
+      prompt: item.prompt,
+      points: item.points,
+      options: item.options,
+      correctOptionIds: item.correctOptionIds,
+    }));
+    setQuestions((prev) => [...prev, ...added]);
+    setImportNotice(`Imported ${added.length} questions.`);
+  }
+
   function handleSave(event: FormEvent) {
     event.preventDefault();
     setSaved(true);
@@ -132,12 +162,61 @@ export default function CreateExamPage() {
           {tab === "questions" ? (
             <div className="page-transition space-y-6">
               <Panel className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-bold tracking-tight text-ink">Question bank</h2>
-                  <span className="font-mono text-xs font-bold text-ink-muted">
-                    {assignedPoints} / {maxPoints} pts
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-lg font-bold tracking-tight text-ink">Question bank</h2>
+                    <span className="font-mono text-xs font-bold text-ink-muted">
+                      {assignedPoints} / {maxPoints} pts
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={questionFileRef}
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={handleImportQuestions}
+                    />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => downloadJson("coorexam-questions-template.json", QUESTION_IMPORT_TEMPLATE)}
+                    >
+                      <FileJson className="h-3.5 w-3.5" />
+                      JSON template
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => questionFileRef.current?.click()}>
+                      <Upload className="h-3.5 w-3.5" />
+                      Import JSON
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={questions.length === 0}
+                      onClick={() =>
+                        downloadJson(
+                          `${title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") || "exam"}-questions.json`,
+                          questions.map(({ type, prompt, points, options, correctOptionIds }) => ({
+                            type,
+                            prompt,
+                            points,
+                            options: options ?? [],
+                            correctOptionIds: correctOptionIds ?? [],
+                          })),
+                        )
+                      }
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export JSON
+                    </Button>
+                  </div>
                 </div>
+
+                {importNotice ? (
+                  <div className="rounded-2xl border border-border bg-surface-subtle px-4 py-2.5 text-xs font-bold text-ink">
+                    {importNotice}
+                  </div>
+                ) : null}
 
                 {questions.length > 0 ? (
                   <div className="space-y-2.5">
