@@ -11,10 +11,15 @@ export const refreshTokenSchema = z.object({
   refreshToken: z.string().min(1),
 });
 
+export const hexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
 export const organizationSchema = z.object({
   name: z.string().min(2).max(120),
   slug: z.string().min(2).max(64).regex(/^[a-z0-9-]+$/),
   logoUrl: z.string().url().optional().nullable(),
+  accentColor: hexColorSchema.optional().default("#f05a1a"),
+  loginHeadline: z.string().max(160).optional().default(""),
+  loginMessage: z.string().max(400).optional().default(""),
 });
 
 export const createUserSchema = z.object({
@@ -26,16 +31,20 @@ export const createUserSchema = z.object({
 });
 
 export const createExamSchema = z.object({
+  companyId: z.string().min(1),
   title: z.string().min(2).max(160),
-  description: z.string().max(1000).optional().default(""),
-  durationMinutes: z.number().int().min(1).max(480),
+  description: z.string().max(2000).optional().default(""),
+  durationMinutes: z.number().int().min(1).max(10080),
   maxPoints: z.number().int().min(1).max(10000),
   passThreshold: z.number().int().min(0).max(10000),
   startsAt: z.string().datetime().nullable().optional(),
   endsAt: z.string().datetime().nullable().optional(),
-  randomizeQuestions: z.boolean().optional().default(false),
-  showResultsImmediately: z.boolean().optional().default(true),
+  randomizeQuestions: z.boolean().optional().default(true),
+  randomizeOptions: z.boolean().optional().default(true),
+  showResultsImmediately: z.boolean().optional().default(false),
   kioskMode: z.boolean().optional().default(true),
+  blockTabSwitch: z.boolean().optional().default(true),
+  maxViolations: z.number().int().min(1).max(20).optional().default(3),
 });
 
 export const questionOptionSchema = z.object({
@@ -60,6 +69,7 @@ export const answerSchema = z.object({
 export const syncPayloadSchema = z.object({
   syncVersion: z.number().int().positive(),
   answers: z.array(answerSchema),
+  focusViolations: z.number().int().min(0).optional(),
 });
 
 export const reportQuestionSchema = z.object({
