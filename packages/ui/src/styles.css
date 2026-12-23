@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@source "./";
+
+:root {
+  --surface: #ffffff;
+  --surface-subtle: #f5f6f8;
+  --surface-elevated: #ffffff;
+  --ink: #0f172a;
+  --ink-muted: #526074;
+  --accent: #f05a1a;
+  --accent-hover: #d94c12;
+  --accent-ink: #ffffff;
+  --border: #e2e6ec;
+  --border-strong: #cbd3df;
+  --status-live: #15803d;
+  --status-live-bg: #ecfdf3;
+  --status-warn: #b45309;
+  --status-warn-bg: #fffbeb;
+  --status-danger: #dc2626;
+  --status-danger-bg: #fef2f2;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-status-live: var(--status-live);
+  --color-status-live-bg: var(--status-live-bg);
+  --color-status-warn: var(--status-warn);
+  --color-status-warn-bg: var(--status-warn-bg);
+  --color-status-danger: var(--status-danger);
+  --color-status-danger-bg: var(--status-danger-bg);
+  --font-sans: var(--font-grotesk), "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-code), "JetBrains Mono", ui-monospace, monospace;
+}
+
+html,
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  border-color: var(--border);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
