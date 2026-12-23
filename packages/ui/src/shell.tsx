@@ -86,7 +86,7 @@ export function AppShell({
           {topRight ? <div className="flex items-center gap-2.5">{topRight}</div> : null}
         </header>
 
-        <main className="flex-1 overflow-y-auto px-6 py-5 lg:px-8">
+        <main className="flex-1 overflow-y-auto scroll-smooth px-6 py-5 lg:px-8">
           <div className="mx-auto max-w-6xl space-y-6">{children}</div>
         </main>
       </div>
