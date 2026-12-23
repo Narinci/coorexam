@@ -228,7 +228,7 @@ export function App() {
 
   if (screen === "login") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
+      <div key="login" className="page-transition flex min-h-screen items-center justify-center bg-canvas p-6">
         <div className="w-full max-w-md rounded-[28px] border border-border/70 bg-surface p-8 shadow-[var(--shadow-card)] space-y-6">
           <div className="flex items-center justify-between">
             <BrandMark logoSrc="/narinci-logo.png" title="Coorexam" subtitle="Candidate Desktop" />
@@ -291,6 +291,7 @@ export function App() {
           </Button>
         }
       >
+        <div key={screen} className="page-transition space-y-6">
         {screen === "dashboard" ? (
           <>
             <PageHeader
@@ -375,6 +376,7 @@ export function App() {
             </div>
           </>
         )}
+        </div>
       </AppShell>
     );
   }
@@ -383,7 +385,7 @@ export function App() {
     const question = SAMPLE_QUESTIONS[currentIndex];
     const currentValue = draft.answers[question.id];
     return (
-      <div className="flex min-h-screen flex-col bg-canvas">
+      <div key="runner" className="page-transition flex min-h-screen flex-col bg-canvas">
         <header className="flex items-center justify-between border-b border-border bg-surface px-6 py-3.5">
           <div className="flex items-center gap-3">
             <span className="text-base font-bold tracking-tight text-ink">{activeExam.title}</span>
@@ -532,7 +534,7 @@ export function App() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas p-8">
+    <div key="result" className="page-transition flex min-h-screen items-center justify-center bg-canvas p-8">
       <Panel className="w-full max-w-md space-y-5">
         <div className="space-y-1.5">
           <Badge tone={online ? "live" : "warn"}>
