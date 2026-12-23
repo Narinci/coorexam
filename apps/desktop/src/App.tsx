@@ -176,7 +176,7 @@ export function App() {
           <Button type="submit" size="lg" className="w-full">Open my exams</Button>
         </form>
         <div className="flex items-center justify-between text-xs font-bold text-ink-muted">
-          <span>Core Exam by Narinci</span>
+          <span>Coorexam by Narinci</span>
           <Badge tone={online ? "live" : "warn"}>{online ? "Online" : "Offline"}</Badge>
         </div>
       </div>
@@ -192,7 +192,7 @@ export function App() {
             <div className="flex items-center gap-3">
               <Badge tone={online ? "live" : "warn"}>
                 {online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
-                {online ? "Online" : "Offline â€” Saved locally"}
+                {online ? "Online" : "Offline Ã¢â‚¬â€ Saved locally"}
               </Badge>
               <Button variant="ghost" size="sm" onClick={() => setScreen("login")}>
                 <LogOut className="h-4 w-4" />
@@ -238,7 +238,7 @@ export function App() {
           <div className="flex items-center gap-4">
             <span className="text-base font-bold tracking-tight text-ink">{activeExam.title}</span>
             <Badge tone={online ? "live" : "warn"}>
-              {online ? "Online â€” Synced" : "Offline â€” Saved locally"}
+              {online ? "Online Ã¢â‚¬â€ Synced" : "Offline Ã¢â‚¬â€ Saved locally"}
             </Badge>
           </div>
           <div className="flex items-center gap-4">
@@ -363,7 +363,7 @@ export function App() {
       <Panel className="w-full max-w-md space-y-5">
         <div className="space-y-1">
           <Badge tone={online ? "live" : "warn"}>
-            {online ? "Submitted" : "Queued offline â€” will sync on reconnect"}
+            {online ? "Submitted" : "Queued offline Ã¢â‚¬â€ will sync on reconnect"}
           </Badge>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Exam finished</h1>
           <p className="text-sm font-medium text-ink-muted">

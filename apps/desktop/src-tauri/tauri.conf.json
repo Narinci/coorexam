@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Core Exam",
+  "productName": "Coorexam",
   "mainBinaryName": "coreexam",
   "version": "0.1.0",
   "identifier": "com.coreexam.desktop",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Core Exam",
+        "title": "Coorexam",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,
