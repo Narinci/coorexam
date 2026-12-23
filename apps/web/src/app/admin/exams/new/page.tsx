@@ -95,10 +95,22 @@ export default function CreateExamPage() {
         <PageHeader
           title="Create exam"
           actions={
-            <Button type="submit" variant="primary" disabled={!validation.valid || !title.trim()}>
-              <CheckCircle2 className="h-4 w-4" />
-              Save exam
-            </Button>
+            <>
+              <Select
+                aria-label="Target company"
+                className="w-52 rounded-full"
+                value={companyId}
+                onChange={(e) => setCompanyId(e.target.value)}
+              >
+                {COMPANIES.map((c) => (
+                  <option key={c.slug} value={c.slug}>For: {c.name}</option>
+                ))}
+              </Select>
+              <Button type="submit" variant="primary" disabled={!validation.valid || !title.trim()}>
+                <CheckCircle2 className="h-4 w-4" />
+                Save exam
+              </Button>
+            </>
           }
         />
 
@@ -113,8 +125,8 @@ export default function CreateExamPage() {
           onChange={setTab}
           items={[
             { id: "questions", label: "Questions", count: questions.length },
-            { id: "settings", label: "Settings & Anti-Cheat" },
             { id: "grading", label: "Points & Grading" },
+            { id: "settings", label: "Settings & Anti-Cheat" },
           ]}
         >
           {tab === "questions" ? (
