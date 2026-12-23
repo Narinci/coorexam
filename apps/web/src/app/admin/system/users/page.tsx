@@ -17,10 +17,9 @@ interface UserRow {
 export default function SystemUsersPage() {
   const [actingAs, setActingAs] = useState<"superadmin" | "system_admin">("superadmin");
   const [users, setUsers] = useState<UserRow[]>([
-    { id: "0", fullName: "Platform Owner", email: "owner@narinci.io", role: "superadmin", organization: "Platform (Unique)" },
+    { id: "0", fullName: "Platform Owner", email: "owner@narinci.io", role: "superadmin", organization: "Platform" },
     { id: "1", fullName: "Leyla Mammadova", email: "leyla@narinci.io", role: "system_admin", organization: "Platform" },
     { id: "2", fullName: "Rashad Aliyev", email: "rashad@caspian.tech", role: "company_admin", organization: "Caspian Tech Corp" },
-    { id: "3", fullName: "Nigar Aliyeva", email: "nigar@caspian.tech", role: "candidate", organization: "Caspian Tech Corp" },
   ]);
   const [open, setOpen] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -28,7 +27,7 @@ export default function SystemUsersPage() {
   const [role, setRole] = useState<Role>("company_admin");
   const [organization, setOrganization] = useState("Narinci Academy");
 
-  const allowedRoles: Role[] = (["system_admin", "company_admin", "candidate"] as const).filter((target) =>
+  const allowedRoles: Role[] = (["system_admin", "company_admin"] as const).filter((target) =>
     canCreateUserWithRole(actingAs, target),
   );
 
@@ -47,8 +46,7 @@ export default function SystemUsersPage() {
   return (
     <AdminShell section={actingAs === "superadmin" ? "super" : "system"}>
       <PageHeader
-        title="Users & roles"
-        description="Super Admin is unique (only one exists). System Admins can create Company Managers and Candidates only."
+        title="Administrators"
         actions={
           <>
             <Select
@@ -66,7 +64,7 @@ export default function SystemUsersPage() {
             </Select>
             <Button variant="primary" onClick={() => setOpen(true)}>
               <UserPlus className="h-4 w-4" />
-              Add user
+              Add administrator
             </Button>
           </>
         }

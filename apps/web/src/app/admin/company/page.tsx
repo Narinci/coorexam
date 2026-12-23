@@ -16,6 +16,7 @@ import {
   StatStrip,
 } from "@coreexam/ui";
 import { AdminShell } from "@/components/admin-shell";
+import { CompanyCandidatesPanel } from "@/components/company-candidates";
 import { COMPANIES, getCompanyBySlug, getExamsForCompany } from "@/lib/companies";
 
 const passRatePoints = [
@@ -187,6 +188,8 @@ export default function CompanyDashboardPage() {
           </Panel>
         </div>
       </div>
+
+      <CompanyCandidatesPanel companySlug={company.slug} companyName={company.name} />
     </AdminShell>
   );
 }

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ArrowLeft, FilePlus2 } from "lucide-react";
 import { Badge, Button, DataTable, PageHeader, StatStrip } from "@coreexam/ui";
 import { AdminShell } from "@/components/admin-shell";
+import { CompanyCandidatesPanel } from "@/components/company-candidates";
 import { getCompanyBySlug, getExamsForCompany } from "@/lib/companies";
 
 async function CompanyExamsView({ params }: { params: Promise<{ slug: string }> }) {
@@ -59,6 +60,8 @@ async function CompanyExamsView({ params }: { params: Promise<{ slug: string }> 
           </Link>,
         ])}
       />
+
+      <CompanyCandidatesPanel companySlug={company.slug} companyName={company.name} />
     </AdminShell>
   );
 }
