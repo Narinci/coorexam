@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import {
   BarChart3,
   Building2,
@@ -15,9 +16,10 @@ import {
   Users,
 } from "lucide-react";
 import { AppShell, Badge, Button, type NavLinkItem } from "@coreexam/ui";
-import type { ReactNode } from "react";
 
-type PortalSection = "super" | "system" | "company";
+export type PortalSection = "super" | "system" | "company";
+
+const ROLE_STORAGE_KEY = "coorexam_portal_section";
 
 const navBySection: Record<PortalSection, Array<{ href: string; label: string; icon: ReactNode }>> = {
   super: [
@@ -47,6 +49,25 @@ const labels: Record<PortalSection, string> = {
   company: "Company Manager",
 };
 
+function isSharedAdminRoute(pathname: string): boolean {
+  return (
+    pathname === "/admin/exams/new" ||
+    pathname.startsWith("/admin/system/users") ||
+    pathname.startsWith("/admin/system/logs") ||
+    pathname.startsWith("/admin/system/trash")
+  );
+}
+
+function subscribeStorage(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  return () => window.removeEventListener("storage", onStoreChange);
+}
+
+function readStoredSection(): PortalSection | null {
+  const value = window.sessionStorage.getItem(ROLE_STORAGE_KEY);
+  return value === "super" || value === "system" || value === "company" ? value : null;
+}
+
 export function AdminShell({
   section,
   brandTitle,
@@ -60,13 +81,26 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const storedSection = useSyncExternalStore(subscribeStorage, readStoredSection, () => null);
 
-  const nav: NavLinkItem[] = navBySection[section].map((item) => ({
+  const activeSection: PortalSection =
+    isSharedAdminRoute(pathname) && (storedSection === "super" || storedSection === "system")
+      ? storedSection
+      : section;
+
+  useEffect(() => {
+    if (!isSharedAdminRoute(pathname)) {
+      window.sessionStorage.setItem(ROLE_STORAGE_KEY, section);
+    }
+  }, [pathname, section]);
+
+  const nav: NavLinkItem[] = navBySection[activeSection].map((item) => ({
     ...item,
     active: pathname === item.href,
   }));
 
   async function signOut() {
+    window.sessionStorage.removeItem(ROLE_STORAGE_KEY);
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
   }
@@ -75,11 +109,11 @@ export function AdminShell({
     <AppShell
       logoSrc="/narinci-logo.png"
       brandTitle={brandTitle ?? "Coorexam"}
-      roleLabel={labels[section]}
+      roleLabel={labels[activeSection]}
       accentColor={accentColor}
       nav={nav}
       topRight={
-        <Badge tone={section === "super" ? "accent" : "dark"}>{labels[section]}</Badge>
+        <Badge tone={activeSection === "super" ? "accent" : "dark"}>{labels[activeSection]}</Badge>
       }
       renderLink={(item, className) => (
         <Link href={item.href} className={className}>
@@ -94,7 +128,9 @@ export function AdminShell({
         </Button>
       }
     >
-      {children}
+      <div key={pathname} className="page-transition space-y-6">
+        {children}
+      </div>
     </AppShell>
   );
 }
