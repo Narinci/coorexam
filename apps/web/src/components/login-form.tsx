@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
@@ -108,6 +109,21 @@ export function LoginForm({ organizationSlug }: { organizationSlug?: string }) {
           <Button type="submit" size="lg" className="w-full" disabled={submitting}>
             {submitting ? "Signing in..." : "Sign in"}
           </Button>
+
+          <div className="border-t border-border pt-5">
+            <div className="mb-2.5 text-xs font-bold text-ink-muted">UI preview shortcuts</div>
+            <div className="grid grid-cols-3 gap-2">
+              <Link href="/admin/super">
+                <Button variant="secondary" size="sm" className="w-full">Super</Button>
+              </Link>
+              <Link href="/admin/system">
+                <Button variant="secondary" size="sm" className="w-full">System</Button>
+              </Link>
+              <Link href="/admin/company">
+                <Button variant="secondary" size="sm" className="w-full">Company</Button>
+              </Link>
+            </div>
+          </div>
         </form>
       </section>
     </div>
