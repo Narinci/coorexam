@@ -16,17 +16,7 @@ import {
   StatStrip,
 } from "@coreexam/ui";
 import { AdminShell } from "@/components/admin-shell";
-
-interface OrgRow {
-  id: string;
-  name: string;
-  slug: string;
-  accentColor: string;
-  managers: number;
-  candidates: number;
-  exams: number;
-  status: "Active" | "Suspended";
-}
+import { COMPANIES, getExamsForCompany, type CompanyRecord } from "@/lib/companies";
 
 const platformActivity = [
   { label: "Mon", shortLabel: "M", value: 120, displayValue: "120" },
@@ -39,10 +29,7 @@ const platformActivity = [
 ];
 
 export default function SuperAdminPage() {
-  const [orgs, setOrgs] = useState<OrgRow[]>([
-    { id: "1", name: "Narinci Academy", slug: "narinci-academy", accentColor: "#f05a1a", managers: 4, candidates: 144, exams: 12, status: "Active" },
-    { id: "2", name: "Caspian Tech Corp", slug: "caspian-tech", accentColor: "#2563eb", managers: 2, candidates: 86, exams: 6, status: "Active" },
-  ]);
+  const [orgs, setOrgs] = useState<CompanyRecord[]>(COMPANIES);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -59,7 +46,7 @@ export default function SuperAdminPage() {
         accentColor,
         managers: 0,
         candidates: 0,
-        exams: 0,
+        passRate: "0%",
         status: "Active",
       },
       ...prev,
@@ -72,8 +59,7 @@ export default function SuperAdminPage() {
   return (
     <AdminShell section="super">
       <PageHeader
-        title="Platform control"
-        description="Unique Super Admin workspace. Create companies, configure branded portals, build exams, and manage System Admins."
+        title="Companies"
         actions={
           <>
             <Link href="/admin/exams/new">
@@ -92,28 +78,27 @@ export default function SuperAdminPage() {
 
       <StatStrip
         items={[
-          { label: "Companies", value: orgs.length, detail: "Branded tenants" },
-          { label: "Total candidates", value: orgs.reduce((s, o) => s + o.candidates, 0), detail: "Across all companies" },
-          { label: "Total exams", value: orgs.reduce((s, o) => s + o.exams, 0), detail: "Active and archived" },
-          { label: "Super Admins", value: 1, detail: "Unique account enforced" },
+          { label: "Companies", value: orgs.length },
+          { label: "Candidates", value: orgs.reduce((s, o) => s + o.candidates, 0) },
+          { label: "Exams", value: orgs.reduce((s, o) => s + getExamsForCompany(o.slug).length, 0) },
+          { label: "Managers", value: orgs.reduce((s, o) => s + o.managers, 0) },
         ]}
       />
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <LollipopChart
-            title="Platform Sessions"
-            subtitle="Daily completed desktop exam sessions across every organization."
-            headline="+22%"
-            headlineNote="Total weekly sessions increased across active corporate cohorts."
+            title="Sessions"
+            subtitle="Completed exams by day"
+            headline="1,335"
+            headlineNote="Last 7 days"
             icon={<Building2 className="h-5 w-5" />}
             points={platformActivity}
           />
         </div>
         <div className="lg:col-span-5">
           <SegmentedProgress
-            title="Role Distribution"
-            rightLabel="Platform users"
+            title="Users"
             segments={[
               { label: "Candidates", value: 230, bars: 12, tone: "muted" },
               { label: "Managers", value: 6, bars: 8, tone: "accent" },
@@ -124,10 +109,12 @@ export default function SuperAdminPage() {
       </div>
 
       <DataTable
-        headers={["Company", "Branded login", "Color", "Managers", "Candidates", "Exams", "Status"]}
-        empty="No companies created yet."
+        headers={["Company", "Login URL", "Color", "Candidates", "Exams", "Status", ""]}
+        empty="No companies yet."
         rows={orgs.map((org) => [
-          org.name,
+          <Link key={`${org.id}-n`} href={`/admin/super/companies/${org.slug}`} className="hover:text-accent">
+            {org.name}
+          </Link>,
           <Link key={org.id} href={`/login/${org.slug}`} className="font-mono text-xs text-accent hover:underline">
             /login/{org.slug}
           </Link>,
@@ -135,10 +122,12 @@ export default function SuperAdminPage() {
             <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: org.accentColor }} />
             {org.accentColor}
           </span>,
-          org.managers,
           org.candidates,
-          org.exams,
+          getExamsForCompany(org.slug).length,
           <Badge key={`${org.id}-s`} tone={org.status === "Active" ? "live" : "danger"}>{org.status}</Badge>,
+          <Link key={`${org.id}-o`} href={`/admin/super/companies/${org.slug}`}>
+            <Button size="sm" variant="dark">View exams</Button>
+          </Link>,
         ])}
       />
 
@@ -155,10 +144,10 @@ export default function SuperAdminPage() {
               }}
             />
           </Field>
-          <Field label="Login slug" hint="Branded login page will be available at /login/[slug]">
+          <Field label="Login slug">
             <Input required placeholder="acme-corp" value={slug} onChange={(e) => setSlug(e.target.value)} />
           </Field>
-          <Field label="Dashboard & login accent color">
+          <Field label="Accent color">
             <div className="flex items-center gap-3">
               <input type="color" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} className="h-10 w-14 cursor-pointer rounded-xl border border-border" />
               <Input value={accentColor} onChange={(e) => setAccentColor(e.target.value)} />
@@ -166,7 +155,7 @@ export default function SuperAdminPage() {
           </Field>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="primary">Create company</Button>
+            <Button type="submit" variant="primary">Create</Button>
           </div>
         </form>
       </Modal>

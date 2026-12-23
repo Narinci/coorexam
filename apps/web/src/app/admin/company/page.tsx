@@ -12,9 +12,11 @@ import {
   PageHeader,
   Panel,
   SegmentedProgress,
+  Select,
   StatStrip,
 } from "@coreexam/ui";
 import { AdminShell } from "@/components/admin-shell";
+import { COMPANIES, getCompanyBySlug, getExamsForCompany } from "@/lib/companies";
 
 const passRatePoints = [
   { label: "Mon", shortLabel: "M", value: 68, displayValue: "68%" },
@@ -26,87 +28,74 @@ const passRatePoints = [
   { label: "Sun", shortLabel: "S", value: 79, displayValue: "79%" },
 ];
 
-const recentExams = [
-  {
-    id: "exam-backend-2026",
-    title: "Backend Engineering Certification",
-    status: "Live" as const,
-    window: "14:00 - 16:00 UTC",
-    duration: "60 min",
-    candidates: 48,
-    passRate: "81%",
-    summary: "Shuffled questions and options, fullscreen kiosk lock active, results hidden until manual grading completes.",
-  },
-  {
-    id: "exam-security-101",
-    title: "Information Security Fundamentals",
-    status: "Scheduled" as const,
-    window: "Tomorrow 10:00 - 12:00 UTC",
-    duration: "45 min",
-    candidates: 32,
-    passRate: "Pending",
-    summary: "Multiple-choice and open-text questions covering multi-tenant access boundaries and incident response.",
-  },
-  {
-    id: "exam-data-2026",
-    title: "SQL & Data Reliability Assessment",
-    status: "Closed" as const,
-    window: "Dec 18 · 09:00 - 11:00 UTC",
-    duration: "60 min",
-    candidates: 64,
-    passRate: "76%",
-    summary: "Completed cohort. 49 of 64 candidates passed above the 65-point threshold.",
-  },
-];
-
 const swatches = ["#f05a1a", "#2563eb", "#059669", "#7c3aed", "#14181f"];
 
 export default function CompanyDashboardPage() {
-  const [expanded, setExpanded] = useState<string>("exam-backend-2026");
-  const [accentColor, setAccentColor] = useState("#f05a1a");
-  const [companyName, setCompanyName] = useState("Narinci Academy");
-  const [slug, setSlug] = useState("narinci-academy");
+  const [companySlug, setCompanySlug] = useState(COMPANIES[0].slug);
+  const company = getCompanyBySlug(companySlug);
+  const exams = getExamsForCompany(company.slug);
+
+  const [expanded, setExpanded] = useState<string>(exams[0]?.id ?? "");
+  const [accentOverride, setAccentOverride] = useState<string | null>(null);
+  const accentColor = accentOverride ?? company.accentColor;
+
+  const totalEnrolled = exams.reduce((s, e) => s + e.enrolled, 0);
+  const totalPassed = exams.reduce((s, e) => s + e.passed, 0);
 
   return (
-    <AdminShell section="company" brandTitle={companyName} accentColor={accentColor}>
+    <AdminShell section="company" brandTitle={company.name} accentColor={accentColor}>
       <PageHeader
-        title={`${companyName} overview`}
-        description="Candidate performance, active exam windows, and organization branding."
+        title={company.name}
         actions={
-          <Link href={`/login/${slug}`}>
-            <Button variant="secondary" size="sm">Preview branded login</Button>
-          </Link>
+          <>
+            <Select
+              aria-label="Active company"
+              className="w-48 rounded-full"
+              value={companySlug}
+              onChange={(e) => {
+                setCompanySlug(e.target.value);
+                setAccentOverride(null);
+                const nextExams = getExamsForCompany(e.target.value);
+                setExpanded(nextExams[0]?.id ?? "");
+              }}
+            >
+              {COMPANIES.map((c) => (
+                <option key={c.slug} value={c.slug}>{c.name}</option>
+              ))}
+            </Select>
+            <Link href={`/login/${company.slug}`}>
+              <Button variant="secondary" size="sm">Branded login</Button>
+            </Link>
+          </>
         }
       />
 
       <StatStrip
         items={[
-          { label: "Total candidates", value: 144, detail: "+18 this month" },
-          { label: "Pass rate", value: "81.4%", detail: "+6.2% vs last cohort" },
-          { label: "Passed candidates", value: 117, detail: "27 below threshold" },
-          { label: "Active exams", value: 3, detail: "1 live right now" },
+          { label: "Candidates", value: company.candidates },
+          { label: "Pass rate", value: company.passRate },
+          { label: "Passed", value: totalPassed },
+          { label: "Exams", value: exams.length },
         ]}
       />
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
           <LollipopChart
-            title="Pass Rate Tracker"
-            subtitle="Track weekly candidate pass rates across all company assessments and click any day to inspect."
-            headline="+14%"
-            headlineNote="This week's pass rate is higher than last week's cohort average."
+            title="Pass Rate"
+            subtitle="Weekly average"
+            headline={company.passRate}
+            headlineNote={company.name}
             icon={<TrendingUp className="h-5 w-5" />}
             points={passRatePoints}
-            rightSlot={<Badge tone="neutral">This week</Badge>}
           />
 
           <SegmentedProgress
             title="Candidate Progress"
-            rightLabel="Current cohort"
             segments={[
-              { label: "Enrolled", value: 144, bars: 12, tone: "muted" },
-              { label: "Completed", value: 128, bars: 10, tone: "accent" },
-              { label: "Passed", value: 117, bars: 9, tone: "dark" },
+              { label: "Enrolled", value: totalEnrolled, bars: 12, tone: "muted" },
+              { label: "Completed", value: totalEnrolled, bars: 10, tone: "accent" },
+              { label: "Passed", value: totalPassed, bars: 9, tone: "dark" },
             ]}
           />
         </div>
@@ -114,14 +103,14 @@ export default function CompanyDashboardPage() {
         <div className="space-y-6 lg:col-span-5">
           <Panel className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold tracking-[-0.02em] text-ink">Company Exams</h2>
-              <Link href="/admin/company/exams" className="text-xs font-bold text-ink-muted hover:text-ink">
-                See all exams
+              <h2 className="text-lg font-bold tracking-[-0.02em] text-ink">Exams</h2>
+              <Link href={`/admin/company/exams?company=${company.slug}`} className="text-xs font-bold text-ink-muted hover:text-ink">
+                See all
               </Link>
             </div>
 
             <div className="divide-y divide-border">
-              {recentExams.map((exam) => {
+              {exams.map((exam) => {
                 const open = expanded === exam.id;
                 return (
                   <div key={exam.id} className="py-4 first:pt-1 last:pb-1">
@@ -138,7 +127,7 @@ export default function CompanyDashboardPage() {
                             </Badge>
                           </div>
                           <div className="mt-1 font-mono text-xs text-ink-muted">
-                            {exam.duration} / {exam.candidates} candidates
+                            {exam.duration} / {exam.enrolled} candidates
                           </div>
                         </div>
                       </div>
@@ -155,11 +144,10 @@ export default function CompanyDashboardPage() {
                       <div className="mt-3 space-y-3 pl-13">
                         <div className="flex flex-wrap gap-1.5">
                           <Badge tone="neutral">{exam.window}</Badge>
-                          <Badge tone="live">Pass: {exam.passRate}</Badge>
+                          <Badge tone="live">{exam.passed} passed</Badge>
                         </div>
-                        <p className="text-xs font-medium leading-relaxed text-ink-muted">{exam.summary}</p>
                         <Link href={`/admin/exams/${exam.id}`}>
-                          <Button size="sm" variant="dark">Open exam details</Button>
+                          <Button size="sm" variant="dark">Open exam</Button>
                         </Link>
                       </div>
                     ) : null}
@@ -172,32 +160,29 @@ export default function CompanyDashboardPage() {
           <Panel className="space-y-4">
             <div className="flex items-center gap-2">
               <Palette className="h-4 w-4 text-accent" />
-              <h2 className="text-base font-bold text-ink">Dashboard & Login Branding</h2>
+              <h2 className="text-base font-bold text-ink">Branding</h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Company name">
-                <Input value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+              <Field label="Company">
+                <Input readOnly value={company.name} />
               </Field>
               <Field label="Login slug">
-                <Input value={slug} onChange={(e) => setSlug(e.target.value)} />
+                <Input readOnly value={company.slug} />
               </Field>
             </div>
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-ink">Brand accent color</div>
-              <div className="flex items-center gap-2">
-                {swatches.map((hex) => (
-                  <button
-                    key={hex}
-                    type="button"
-                    onClick={() => setAccentColor(hex)}
-                    className={`h-7 w-7 rounded-full border-2 cursor-pointer ${
-                      accentColor === hex ? "border-ink scale-110" : "border-transparent"
-                    }`}
-                    style={{ backgroundColor: hex }}
-                    aria-label={`Select accent color ${hex}`}
-                  />
-                ))}
-              </div>
+            <div className="flex items-center gap-2">
+              {swatches.map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  onClick={() => setAccentOverride(hex)}
+                  className={`h-7 w-7 rounded-full border-2 cursor-pointer ${
+                    accentColor === hex ? "border-ink scale-110" : "border-transparent"
+                  }`}
+                  style={{ backgroundColor: hex }}
+                  aria-label={`Select accent color ${hex}`}
+                />
+              ))}
             </div>
           </Panel>
         </div>

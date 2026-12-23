@@ -68,15 +68,9 @@ export default function ExamWorkspaceClient({ examId }: { examId: string }) {
   return (
     <AdminShell section="company">
       <PageHeader
-        title={`Exam workspace`}
-        description={`Exam ID: ${examId} — Manage questions, candidates, manual grading, reports, and kiosk rules.`}
+        title={`Exam ${examId}`}
         actions={
-          <div className="flex items-center gap-2">
-            <Badge tone={validation.valid ? "live" : "warn"}>
-              {validation.valid ? "Ready to publish" : `${validation.errors.length} publish issue`}
-            </Badge>
-            <Button disabled={!validation.valid}>Publish exam</Button>
-          </div>
+          <Button variant="primary" disabled={!validation.valid}>Publish</Button>
         }
       />
 
