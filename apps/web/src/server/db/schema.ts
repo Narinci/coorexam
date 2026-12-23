@@ -90,6 +90,7 @@ export const categories = sqliteTable("categories", {
   id: uuidColumn("id"),
   examId: text("exam_id").notNull().references(() => exams.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
+  questionQuota: integer("question_quota").notNull().default(0),
   quotaPoints: integer("quota_points").notNull().default(0),
 });
 

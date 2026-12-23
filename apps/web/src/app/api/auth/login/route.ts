@@ -16,10 +16,7 @@ const roleRedirects: Record<string, string> = {
 export async function POST(request: Request) {
   try {
     if (!process.env.TURSO_DATABASE_URL) {
-      return Response.json(
-        { error: "Database is not connected yet. Use the UI preview shortcuts below." },
-        { status: 503 },
-      );
+      return Response.json({ error: "Database is not configured" }, { status: 503 });
     }
 
     const parsed = loginSchema.safeParse(await request.json());

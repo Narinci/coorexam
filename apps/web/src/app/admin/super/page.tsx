@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Building2, FilePlus2, Plus } from "lucide-react";
 import {
-  Badge,
   Button,
   DataTable,
   Field,
@@ -16,9 +15,15 @@ import {
   StatStrip,
 } from "@coreexam/ui";
 import { AdminShell } from "@/components/admin-shell";
-import { COMPANIES, getExamsForCompany, type CompanyRecord } from "@/lib/companies";
 
-const platformActivity = [
+interface CompanyRow {
+  id: string;
+  name: string;
+  slug: string;
+  accentColor: string;
+}
+
+const emptyActivity = [
   { label: "Mon", shortLabel: "M", value: 0, displayValue: "0" },
   { label: "Tue", shortLabel: "T", value: 0, displayValue: "0" },
   { label: "Wed", shortLabel: "W", value: 0, displayValue: "0" },
@@ -29,28 +34,36 @@ const platformActivity = [
 ];
 
 export default function SuperAdminPage() {
-  const [orgs, setOrgs] = useState<CompanyRecord[]>(COMPANIES);
+  const [orgs, setOrgs] = useState<CompanyRow[]>([]);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [accentColor, setAccentColor] = useState("#f05a1a");
+  const [error, setError] = useState<string | null>(null);
 
-  function handleCreate(event: FormEvent) {
+  useEffect(() => {
+    fetch("/api/admin/companies")
+      .then((res) => (res.ok ? res.json() : { companies: [] }))
+      .then((data: { companies?: CompanyRow[] }) => {
+        if (Array.isArray(data.companies)) setOrgs(data.companies);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function handleCreate(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim() || !slug.trim()) return;
-    setOrgs((prev) => [
-      {
-        id: crypto.randomUUID(),
-        name: name.trim(),
-        slug: slug.trim().toLowerCase(),
-        accentColor,
-        managers: 0,
-        candidates: 0,
-        passRate: "0%",
-        status: "Active",
-      },
-      ...prev,
-    ]);
+    setError(null);
+    const res = await fetch("/api/admin/companies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name.trim(), slug: slug.trim().toLowerCase(), accentColor }),
+    });
+    const data = (await res.json()) as { company?: CompanyRow; error?: string };
+    if (!res.ok || !data.company) {
+      setError(data.error ?? "Failed to create company");
+      return;
+    }
+    setOrgs((prev) => [data.company!, ...prev]);
     setName("");
     setSlug("");
     setOpen(false);
@@ -79,9 +92,9 @@ export default function SuperAdminPage() {
       <StatStrip
         items={[
           { label: "Companies", value: orgs.length },
-          { label: "Candidates", value: orgs.reduce((s, o) => s + o.candidates, 0) },
-          { label: "Exams", value: orgs.reduce((s, o) => s + getExamsForCompany(o.slug).length, 0) },
-          { label: "Managers", value: orgs.reduce((s, o) => s + o.managers, 0) },
+          { label: "Candidates", value: 0 },
+          { label: "Exams", value: 0 },
+          { label: "Managers", value: 0 },
         ]}
       />
 
@@ -93,23 +106,23 @@ export default function SuperAdminPage() {
             headline="0"
             headlineNote="Last 7 days"
             icon={<Building2 className="h-5 w-5" />}
-            points={platformActivity}
+            points={emptyActivity}
           />
         </div>
         <div className="lg:col-span-5">
           <SegmentedProgress
-            title="Users"
+            title="Platform"
             segments={[
-              { label: "Candidates", value: orgs.reduce((s, o) => s + o.candidates, 0), bars: 6, tone: "muted" },
-              { label: "Managers", value: orgs.reduce((s, o) => s + o.managers, 0), bars: 4, tone: "accent" },
-              { label: "Sys Admins", value: 0, bars: 2, tone: "dark" },
+              { label: "Companies", value: orgs.length, bars: 6, tone: "muted" },
+              { label: "Exams", value: 0, bars: 4, tone: "accent" },
+              { label: "Active", value: 0, bars: 2, tone: "dark" },
             ]}
           />
         </div>
       </div>
 
       <DataTable
-        headers={["Company", "Login URL", "Color", "Candidates", "Exams", "Status", ""]}
+        headers={["Company", "Login URL", "Color", ""]}
         empty="No companies yet."
         rows={orgs.map((org) => [
           <Link key={`${org.id}-n`} href={`/admin/super/companies/${org.slug}`} className="hover:text-accent">
@@ -122,11 +135,8 @@ export default function SuperAdminPage() {
             <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: org.accentColor }} />
             {org.accentColor}
           </span>,
-          org.candidates,
-          getExamsForCompany(org.slug).length,
-          <Badge key={`${org.id}-s`} tone={org.status === "Active" ? "live" : "danger"}>{org.status}</Badge>,
           <Link key={`${org.id}-o`} href={`/admin/super/companies/${org.slug}`}>
-            <Button size="sm" variant="dark">View exams</Button>
+            <Button size="sm" variant="dark">Open</Button>
           </Link>,
         ])}
       />
@@ -153,6 +163,7 @@ export default function SuperAdminPage() {
               <Input value={accentColor} onChange={(e) => setAccentColor(e.target.value)} />
             </div>
           </Field>
+          {error ? <div className="text-xs font-bold text-status-danger">{error}</div> : null}
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" variant="primary">Create</Button>

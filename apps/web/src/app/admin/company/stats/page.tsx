@@ -48,8 +48,14 @@ export default function CompanyStatsPage() {
       </div>
 
       <DataTable
+        headers={["Category", "Questions", "Attempts", "Wrong answers", "Accuracy"]}
+        empty="No category performance data yet."
+        rows={[]}
+      />
+
+      <DataTable
         headers={["Code", "Category", "Question", "Correct rate", "Avg time", "Difficulty"]}
-        empty="No analytics data available yet."
+        empty="No question analytics available yet."
         rows={[]}
       />
     </AdminShell>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3,
   Building2,
@@ -15,11 +15,10 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import type { Role } from "@coreexam/shared";
 import { AppShell, Badge, Button, type NavLinkItem } from "@coreexam/ui";
 
 export type PortalSection = "super" | "system" | "company";
-
-const ROLE_STORAGE_KEY = "coorexam_portal_section";
 
 const navBySection: Record<PortalSection, Array<{ href: string; label: string; icon: ReactNode }>> = {
   super: [
@@ -32,7 +31,7 @@ const navBySection: Record<PortalSection, Array<{ href: string; label: string; i
   system: [
     { href: "/admin/system", label: "Overview", icon: <ShieldCheck className="h-4 w-4" /> },
     { href: "/admin/exams/new", label: "Create exam", icon: <FilePlus2 className="h-4 w-4" /> },
-    { href: "/admin/system/users", label: "Users", icon: <Users className="h-4 w-4" /> },
+    { href: "/admin/system/users", label: "Administrators", icon: <Users className="h-4 w-4" /> },
     { href: "/admin/system/logs", label: "Security logs", icon: <ScrollText className="h-4 w-4" /> },
     { href: "/admin/system/trash", label: "Trash bin", icon: <Trash2 className="h-4 w-4" /> },
   ],
@@ -49,23 +48,10 @@ const labels: Record<PortalSection, string> = {
   company: "Company Manager",
 };
 
-function isSharedAdminRoute(pathname: string): boolean {
-  return (
-    pathname === "/admin/exams/new" ||
-    pathname.startsWith("/admin/system/users") ||
-    pathname.startsWith("/admin/system/logs") ||
-    pathname.startsWith("/admin/system/trash")
-  );
-}
-
-function subscribeStorage(onStoreChange: () => void) {
-  window.addEventListener("storage", onStoreChange);
-  return () => window.removeEventListener("storage", onStoreChange);
-}
-
-function readStoredSection(): PortalSection | null {
-  const value = window.sessionStorage.getItem(ROLE_STORAGE_KEY);
-  return value === "super" || value === "system" || value === "company" ? value : null;
+function roleToSection(role: Role): PortalSection {
+  if (role === "superadmin") return "super";
+  if (role === "system_admin") return "system";
+  return "company";
 }
 
 export function AdminShell({
@@ -81,18 +67,28 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const storedSection = useSyncExternalStore(subscribeStorage, readStoredSection, () => null);
-
-  const activeSection: PortalSection =
-    isSharedAdminRoute(pathname) && (storedSection === "super" || storedSection === "system")
-      ? storedSection
-      : section;
+  const [activeSection, setActiveSection] = useState<PortalSection>(section);
 
   useEffect(() => {
-    if (!isSharedAdminRoute(pathname)) {
-      window.sessionStorage.setItem(ROLE_STORAGE_KEY, section);
-    }
-  }, [pathname, section]);
+    let mounted = true;
+    fetch("/api/auth/me")
+      .then((res) => {
+        if (res.status === 401) {
+          router.replace("/login");
+          return null;
+        }
+        return res.json() as Promise<{ user?: { role: Role } }>;
+      })
+      .then((data) => {
+        if (mounted && data?.user?.role) {
+          setActiveSection(roleToSection(data.user.role));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [router]);
 
   const nav: NavLinkItem[] = navBySection[activeSection].map((item) => ({
     ...item,
@@ -100,7 +96,6 @@ export function AdminShell({
   }));
 
   async function signOut() {
-    window.sessionStorage.removeItem(ROLE_STORAGE_KEY);
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
   }
