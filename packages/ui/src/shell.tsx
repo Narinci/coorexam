@@ -13,7 +13,7 @@ export function BrandMark({ logoSrc, subtitle }: { logoSrc: string; subtitle?: s
     <div className="flex items-center gap-2.5">
       <img src={logoSrc} alt="Narinci" className="h-8 w-8 object-contain" />
       <div className="leading-none">
-        <div className="text-base font-bold tracking-[-0.03em] text-ink">Core Exam</div>
+        <div className="text-base font-bold tracking-[-0.03em] text-ink">Coorexam</div>
         <div className="mt-0.5 text-[11px] font-bold text-ink-muted">{subtitle ?? "by Narinci"}</div>
       </div>
     </div>
