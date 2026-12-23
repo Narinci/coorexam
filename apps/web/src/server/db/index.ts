@@ -1,15 +1,18 @@
-import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "./schema";
 
 let instance: ReturnType<typeof drizzle<typeof schema>> | null = null;
 
 export function getDb() {
   if (!instance) {
-    const connectionString = process.env.DATABASE_URL;
-    if (!connectionString) throw new Error("DATABASE_URL is not configured");
-    const pool = new Pool({ connectionString });
-    instance = drizzle(pool, { schema });
+    const url = process.env.TURSO_DATABASE_URL;
+    if (!url) throw new Error("TURSO_DATABASE_URL is not configured");
+    const client = createClient({
+      url,
+      authToken: process.env.TURSO_AUTH_TOKEN,
+    });
+    instance = drizzle(client, { schema });
   }
   return instance;
 }
