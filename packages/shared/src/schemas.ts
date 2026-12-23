@@ -56,7 +56,8 @@ export const createQuestionSchema = z.object({
   type: z.enum(questionTypes),
   prompt: z.string().min(1),
   points: z.number().int().min(1),
-  categoryId: z.string().uuid().nullable().optional(),
+  categoryId: z.string().nullable().optional(),
+  categoryName: z.string().max(120).optional(),
   options: z.array(questionOptionSchema).optional().default([]),
   correctOptionIds: z.array(z.string()).optional().default([]),
 });

@@ -117,3 +117,51 @@ export function scoreSubmission(
     passed: earnedPoints >= exam.passThreshold,
   };
 }
+
+export interface CategoryAnalytics {
+  categoryId: string;
+  categoryName: string;
+  questionCount: number;
+  totalAttempts: number;
+  correctCount: number;
+  wrongCount: number;
+  accuracyPercent: number;
+}
+
+export function computeCategoryAnalytics(
+  categories: Array<{ id: string; name: string }>,
+  questions: Array<{ id: string; type: QuestionType; categoryId?: string | null; correctOptionIds?: string[] }>,
+  submissions: Answer[][],
+): CategoryAnalytics[] {
+  return categories.map((cat) => {
+    const catQuestions = questions.filter((q) => q.categoryId === cat.id && q.type === "multiple_choice");
+    let totalAttempts = 0;
+    let correctCount = 0;
+
+    for (const submission of submissions) {
+      const answerMap = new Map(submission.map((a) => [a.questionId, a.value]));
+      for (const q of catQuestions) {
+        totalAttempts += 1;
+        const given = answerMap.get(q.id);
+        const expected = [...(q.correctOptionIds ?? [])].sort();
+        const normalized = Array.isArray(given) ? [...given].sort() : given ? [given] : [];
+        const isCorrect =
+          expected.length > 0 &&
+          expected.length === normalized.length &&
+          expected.every((v, idx) => v === normalized[idx]);
+        if (isCorrect) correctCount += 1;
+      }
+    }
+
+    const wrongCount = totalAttempts - correctCount;
+    return {
+      categoryId: cat.id,
+      categoryName: cat.name,
+      questionCount: questions.filter((q) => q.categoryId === cat.id).length,
+      totalAttempts,
+      correctCount,
+      wrongCount,
+      accuracyPercent: totalAttempts > 0 ? Math.round((correctCount / totalAttempts) * 100) : 0,
+    };
+  });
+}

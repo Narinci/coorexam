@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scoreSubmission, validateExamForPublish } from "../src/scoring";
+import { computeCategoryAnalytics, scoreSubmission, validateExamForPublish } from "../src/scoring";
 
 describe("validateExamForPublish", () => {
   it("passes when total question points exactly equal maxPoints", () => {
@@ -88,5 +88,51 @@ describe("scoreSubmission", () => {
     );
     expect(summary.earnedPoints).toBe(0);
     expect(summary.passed).toBe(false);
+  });
+});
+
+describe("computeCategoryAnalytics", () => {
+  it("counts correct and wrong answers per question category", () => {
+    const stats = computeCategoryAnalytics(
+      [
+        { id: "c1", name: "Electric" },
+        { id: "c2", name: "Security of Electric" },
+      ],
+      [
+        { id: "q1", type: "multiple_choice", categoryId: "c1", correctOptionIds: ["a"] },
+        { id: "q2", type: "multiple_choice", categoryId: "c2", correctOptionIds: ["b"] },
+      ],
+      [
+        [
+          { questionId: "q1", value: "a" },
+          { questionId: "q2", value: "a" },
+        ],
+        [
+          { questionId: "q1", value: "a" },
+          { questionId: "q2", value: "b" },
+        ],
+      ],
+    );
+
+    expect(stats).toEqual([
+      {
+        categoryId: "c1",
+        categoryName: "Electric",
+        questionCount: 1,
+        totalAttempts: 2,
+        correctCount: 2,
+        wrongCount: 0,
+        accuracyPercent: 100,
+      },
+      {
+        categoryId: "c2",
+        categoryName: "Security of Electric",
+        questionCount: 1,
+        totalAttempts: 2,
+        correctCount: 1,
+        wrongCount: 1,
+        accuracyPercent: 50,
+      },
+    ]);
   });
 });
