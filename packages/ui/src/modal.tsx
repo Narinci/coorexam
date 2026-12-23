@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 export function Modal({
@@ -23,33 +24,34 @@ export function Modal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label={title}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-[var(--radius-lg)] border border-border bg-surface p-6"
+        className="page-transition max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[24px] border border-border bg-surface p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-border pb-4">
-          <h2 className="text-lg font-bold tracking-tight text-ink">{title}</h2>
+        <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
+          <h2 className="text-xl font-bold tracking-[-0.02em] text-ink">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-[var(--radius-sm)] p-1 text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-canvas text-ink-muted transition-colors hover:bg-border hover:text-ink cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="mt-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

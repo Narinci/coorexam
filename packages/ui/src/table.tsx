@@ -22,8 +22,8 @@ export function DataTable({
       <table className="w-full border-collapse text-left text-sm">
         <thead className="border-b border-border bg-surface-subtle/70">
           <tr>
-            {headers.map((header) => (
-              <th key={header} className="px-5 py-3.5 text-xs font-bold text-ink-muted">
+            {headers.map((header, idx) => (
+              <th key={`${header}-${idx}`} className="whitespace-nowrap px-5 py-3.5 text-xs font-bold text-ink-muted">
                 {header}
               </th>
             ))}
@@ -31,9 +31,15 @@ export function DataTable({
         </thead>
         <tbody className="divide-y divide-border bg-surface">
           {rows.map((cells, rowIndex) => (
-            <tr key={rowIndex} className="hover:bg-surface-subtle/60">
+            <tr key={rowIndex} className="transition-colors hover:bg-surface-subtle/60">
               {cells.map((cell, cellIndex) => (
-                <td key={cellIndex} className={cn("px-5 py-4 font-medium text-ink", cellIndex === 0 && "font-bold")}>
+                <td
+                  key={cellIndex}
+                  className={cn(
+                    "px-5 py-4 align-middle font-medium text-ink",
+                    cellIndex === 0 && "font-bold",
+                  )}
+                >
                   {cell}
                 </td>
               ))}

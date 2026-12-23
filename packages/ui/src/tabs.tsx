@@ -22,7 +22,10 @@ export function Tabs({
 }) {
   return (
     <div className="space-y-6">
-      <div className="flex gap-1 overflow-x-auto border-b border-border" role="tablist">
+      <div
+        className="inline-flex flex-wrap items-center gap-1 rounded-full border border-border/70 bg-surface p-1.5 shadow-[var(--shadow-card)]"
+        role="tablist"
+      >
         {items.map((item) => {
           const selected = item.id === active;
           return (
@@ -33,17 +36,21 @@ export function Tabs({
               aria-selected={selected}
               onClick={() => onChange(item.id)}
               className={cn(
-                "relative flex items-center gap-2 whitespace-nowrap px-4 py-3 text-sm font-bold transition-colors cursor-pointer",
-                selected ? "text-ink" : "text-ink-muted hover:text-ink",
+                "flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-all cursor-pointer",
+                selected ? "bg-ink text-white" : "text-ink-muted hover:bg-canvas hover:text-ink",
               )}
             >
               <span>{item.label}</span>
               {typeof item.count === "number" ? (
-                <span className="rounded-[var(--radius-sm)] bg-surface-subtle px-1.5 py-0.5 font-mono text-xs font-bold text-ink-muted">
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 font-mono text-[11px] font-bold",
+                    selected ? "bg-white/20 text-white" : "bg-canvas text-ink-muted",
+                  )}
+                >
                   {item.count}
                 </span>
               ) : null}
-              {selected ? <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent" /> : null}
             </button>
           );
         })}
