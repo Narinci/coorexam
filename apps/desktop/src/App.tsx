@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Award, FileSpreadsheet, Flag, LayoutDashboard, LogOut, ShieldAlert, Wifi, WifiOff } from "lucide-react";
-import { desktopApi, scoreSubmission, type QuestionOption, type QuestionType, type ScoreSummary } from "@coreexam/shared";
+import { desktopApi, type QuestionOption, type QuestionType, type ScoreSummary } from "@coreexam/shared";
 import {
   AppShell,
   Badge,
@@ -29,17 +29,19 @@ import { request } from "./lib/api";
 
 type Screen = "login" | "dashboard" | "exams" | "runner" | "result";
 
-interface ExamCard {
-  id: string;
+interface AssignedExam {
   sessionId: string;
+  sessionStatus: string;
+  earnedPoints: number | null;
+  passed: boolean | null;
+  examId: string;
   title: string;
-  status: "Live" | "Upcoming" | "Completed";
-  windowLabel: string;
+  description: string;
+  status: string;
   durationMinutes: number;
   maxPoints: number;
-  passThreshold: number;
   showResultsImmediately: boolean;
-  blockTabSwitch: boolean;
+  kioskMode: boolean;
 }
 
 interface RunnerQuestion {
@@ -48,75 +50,14 @@ interface RunnerQuestion {
   prompt: string;
   points: number;
   options?: QuestionOption[];
-  correctOptionIds?: string[];
 }
 
-const SAMPLE_EXAMS: ExamCard[] = [
-  {
-    id: "exam-backend-2026",
-    sessionId: "sess-demo-1",
-    title: "Backend Engineering Certification",
-    status: "Live",
-    windowLabel: "Today 14:00 - 16:00",
-    durationMinutes: 60,
-    maxPoints: 100,
-    passThreshold: 60,
-    showResultsImmediately: true,
-    blockTabSwitch: true,
-  },
-  {
-    id: "exam-security-101",
-    sessionId: "sess-demo-2",
-    title: "Information Security Fundamentals",
-    status: "Upcoming",
-    windowLabel: "Tomorrow 10:00 - 12:00",
-    durationMinutes: 45,
-    maxPoints: 100,
-    passThreshold: 70,
-    showResultsImmediately: false,
-    blockTabSwitch: true,
-  },
-  {
-    id: "exam-sql-2026",
-    sessionId: "sess-demo-3",
-    title: "SQL & Data Reliability Assessment",
-    status: "Completed",
-    windowLabel: "Dec 18 · 09:00 - 11:00",
-    durationMinutes: 60,
-    maxPoints: 100,
-    passThreshold: 65,
-    showResultsImmediately: true,
-    blockTabSwitch: true,
-  },
-];
-
-const SAMPLE_QUESTIONS: RunnerQuestion[] = [
-  {
-    id: "q1",
-    type: "multiple_choice",
-    prompt: "Which HTTP status code indicates an unauthenticated request?",
-    points: 40,
-    options: [
-      { id: "a", text: "401 Unauthorized" },
-      { id: "b", text: "403 Forbidden" },
-      { id: "c", text: "409 Conflict" },
-    ],
-    correctOptionIds: ["a"],
-  },
-  {
-    id: "q2",
-    type: "open_text",
-    prompt: "Explain how local-first storage with syncVersion protects candidate answers during a network outage.",
-    points: 60,
-  },
-];
-
-const recentScores = [
-  { label: "Exam 1", shortLabel: "1", value: 74, displayValue: "74%" },
-  { label: "Exam 2", shortLabel: "2", value: 82, displayValue: "82%" },
-  { label: "Exam 3", shortLabel: "3", value: 78, displayValue: "78%" },
-  { label: "Exam 4", shortLabel: "4", value: 91, displayValue: "91%" },
-  { label: "Exam 5", shortLabel: "5", value: 86, displayValue: "86%" },
+const emptyScores = [
+  { label: "1", shortLabel: "1", value: 0, displayValue: "0%" },
+  { label: "2", shortLabel: "2", value: 0, displayValue: "0%" },
+  { label: "3", shortLabel: "3", value: 0, displayValue: "0%" },
+  { label: "4", shortLabel: "4", value: 0, displayValue: "0%" },
+  { label: "5", shortLabel: "5", value: 0, displayValue: "0%" },
 ];
 
 function formatTimer(seconds: number) {
@@ -130,10 +71,16 @@ export function App() {
   const [online, setOnline] = useState(() => (typeof navigator !== "undefined" ? navigator.onLine : true));
   const [email, setEmail] = useState("");
   const [accessCode, setAccessCode] = useState("");
-  const [activeExam, setActiveExam] = useState<ExamCard | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [exams, setExams] = useState<AssignedExam[]>([]);
+  const [activeExam, setActiveExam] = useState<AssignedExam | null>(null);
+  const [questions, setQuestions] = useState<RunnerQuestion[]>([]);
   const [draft, setDraft] = useState<LocalExamDraft | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState(3600);
+  const [secondsLeft, setSecondsLeft] = useState(0);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [focusWarning, setFocusWarning] = useState(false);
@@ -159,7 +106,7 @@ export function App() {
   }, [screen]);
 
   useEffect(() => {
-    if (screen !== "runner" || !activeExam?.blockTabSwitch) return;
+    if (screen !== "runner") return;
     function onViolation() {
       setFocusWarning(true);
       setDraft((prev) => (prev ? recordFocusViolation(prev) : prev));
@@ -173,14 +120,15 @@ export function App() {
       window.removeEventListener("blur", onViolation);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [screen, activeExam]);
+  }, [screen]);
 
   useEffect(() => {
-    if (screen !== "runner" || !online || !draft || draft.syncVersion <= draft.lastSyncedVersion) return;
+    if (screen !== "runner" || !online || !draft || !accessToken || draft.syncVersion <= draft.lastSyncedVersion) return;
     const handle = window.setTimeout(async () => {
       try {
         await request(desktopApi.sync(draft.sessionId), {
           method: "POST",
+          headers: { Authorization: `Bearer ${accessToken}` },
           body: JSON.stringify({
             syncVersion: draft.syncVersion,
             answers: toAnswerList(draft),
@@ -192,18 +140,44 @@ export function App() {
       }
     }, 2000);
     return () => window.clearTimeout(handle);
-  }, [screen, online, draft]);
+  }, [screen, online, draft, accessToken]);
 
-  function handleLogin(event: FormEvent) {
+  async function handleLogin(event: FormEvent) {
     event.preventDefault();
     if (!email.trim() || !accessCode.trim()) return;
-    setScreen("dashboard");
+    setLoginError(null);
+    setSubmitting(true);
+    try {
+      const auth = await request<{ accessToken: string }>(desktopApi.login, {
+        method: "POST",
+        body: JSON.stringify({ email: email.trim(), password: accessCode }),
+      });
+      setAccessToken(auth.accessToken);
+      const list = await request<{ exams: AssignedExam[] }>(desktopApi.exams, {
+        headers: { Authorization: `Bearer ${auth.accessToken}` },
+      });
+      setExams(list.exams);
+      setScreen("dashboard");
+    } catch {
+      setLoginError("Invalid credentials or server unreachable");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  function startExam(exam: ExamCard) {
+  async function startExam(exam: AssignedExam) {
+    if (!accessToken) return;
+    const pkg = await request<{
+      sessionId: string;
+      questions: RunnerQuestion[];
+      exam: { durationMinutes: number };
+    }>(desktopApi.download(exam.examId), {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
     setActiveExam(exam);
-    setDraft(loadDraft(exam.sessionId, exam.id));
-    setSecondsLeft(exam.durationMinutes * 60);
+    setQuestions(pkg.questions);
+    setDraft(loadDraft(pkg.sessionId, exam.examId));
+    setSecondsLeft(pkg.exam.durationMinutes * 60);
     setCurrentIndex(0);
     setFocusWarning(false);
     setScreen("runner");
@@ -214,33 +188,38 @@ export function App() {
     setDraft(saveLocalAnswer(draft, questionId, value));
   }
 
-  function submitExam() {
+  async function submitExam() {
     if (!activeExam || !draft) return;
-    if (!online) setDraft(markPendingSubmit(draft));
-    const summary = scoreSubmission(
-      { maxPoints: activeExam.maxPoints, passThreshold: activeExam.passThreshold },
-      SAMPLE_QUESTIONS,
-      toAnswerList(draft),
-    );
-    setResult(activeExam.showResultsImmediately ? summary : null);
+    if (!online || !accessToken) {
+      setDraft(markPendingSubmit(draft));
+      setResult(null);
+      setScreen("result");
+      return;
+    }
+    try {
+      const res = await request<{ result: ScoreSummary | null }>(desktopApi.submit(draft.sessionId), {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: JSON.stringify({ syncVersion: draft.syncVersion + 1, answers: toAnswerList(draft) }),
+      });
+      setResult(res.result);
+    } catch {
+      setDraft(markPendingSubmit(draft));
+      setResult(null);
+    }
     setScreen("result");
   }
 
   if (screen === "login") {
     return (
       <div key="login" className="page-transition flex min-h-screen items-center justify-center bg-canvas p-6">
-        <div className="w-full max-w-md rounded-[28px] border border-border/70 bg-surface p-8 shadow-[var(--shadow-card)] space-y-6">
+        <div className="w-full max-w-md space-y-6 rounded-[28px] border border-border/70 bg-surface p-8 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between">
             <BrandMark logoSrc="/narinci-logo.png" title="Coorexam" subtitle="Candidate Desktop" />
             <Badge tone={online ? "live" : "warn"}>{online ? "Online" : "Offline"}</Badge>
           </div>
           <form onSubmit={handleLogin} className="space-y-5">
-            <div className="space-y-1">
-              <h1 className="text-3xl font-bold tracking-[-0.03em] text-ink">Candidate sign in</h1>
-              <p className="text-sm font-medium text-ink-muted">
-                Enter your email and one-time access code to open your dashboard.
-              </p>
-            </div>
+            <h1 className="text-3xl font-bold tracking-[-0.03em] text-ink">Candidate sign in</h1>
             <div className="space-y-4">
               <Field label="Email">
                 <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="candidate@company.com" />
@@ -249,7 +228,14 @@ export function App() {
                 <Input type="password" required value={accessCode} onChange={(e) => setAccessCode(e.target.value)} placeholder="ABCD-EFGH" />
               </Field>
             </div>
-            <Button type="submit" variant="primary" size="lg" className="w-full">Open my dashboard</Button>
+            {loginError ? (
+              <div className="rounded-2xl border border-status-danger/30 bg-status-danger-bg px-3.5 py-2.5 text-xs font-bold text-status-danger">
+                {loginError}
+              </div>
+            ) : null}
+            <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
+              {submitting ? "Signing in..." : "Sign in"}
+            </Button>
           </form>
         </div>
       </div>
@@ -257,6 +243,8 @@ export function App() {
   }
 
   if (screen === "dashboard" || screen === "exams") {
+    const completed = exams.filter((e) => e.sessionStatus === "submitted" || e.sessionStatus === "expired");
+    const passedCount = completed.filter((e) => e.passed).length;
     const nav = [
       { href: "dashboard", label: "Dashboard", active: screen === "dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
       { href: "exams", label: "Exams", active: screen === "exams", icon: <FileSpreadsheet className="h-4 w-4" /> },
@@ -285,104 +273,98 @@ export function App() {
           </button>
         )}
         footer={
-          <Button variant="ghost" size="sm" className="w-full justify-start text-ink-muted" onClick={() => setScreen("login")}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start text-ink-muted"
+            onClick={() => {
+              setAccessToken(null);
+              setExams([]);
+              setScreen("login");
+            }}
+          >
             <LogOut className="h-4 w-4" />
             Sign out
           </Button>
         }
       >
         <div key={screen} className="page-transition space-y-6">
-        {screen === "dashboard" ? (
-          <>
-            <PageHeader
-              title="Candidate dashboard"
-              description="Your latest exams, personal score history, and live sync status."
-              actions={
-                <Button variant="primary" onClick={() => setScreen("exams")}>Go to exams</Button>
-              }
-            />
+          {screen === "dashboard" ? (
+            <>
+              <PageHeader
+                title="Dashboard"
+                actions={<Button variant="primary" onClick={() => setScreen("exams")}>Exams</Button>}
+              />
 
-            <StatStrip
-              items={[
-                { label: "Assigned exams", value: SAMPLE_EXAMS.length, detail: "1 live right now" },
-                { label: "Completed", value: 1, detail: "All synced" },
-                { label: "Average score", value: "82.2%", detail: "Last 5 exams" },
-                { label: "Best score", value: "91%", detail: "Personal record" },
-              ]}
-            />
+              <StatStrip
+                items={[
+                  { label: "Assigned", value: exams.length },
+                  { label: "Completed", value: completed.length },
+                  { label: "Passed", value: passedCount },
+                  { label: "Live", value: exams.filter((e) => e.status === "live").length },
+                ]}
+              />
 
-            <div className="grid gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <LollipopChart
-                  title="Your Score History"
-                  subtitle="Track your scores across recent assessments."
-                  headline="86%"
-                  headlineNote="Latest completed exam score."
-                  icon={<Award className="h-5 w-5" />}
-                  points={recentScores}
-                />
+              <div className="grid gap-6 lg:grid-cols-12">
+                <div className="lg:col-span-7">
+                  <LollipopChart
+                    title="Score History"
+                    subtitle="Recent exams"
+                    headline={completed.length > 0 ? `${Math.round((passedCount / completed.length) * 100)}%` : "0%"}
+                    headlineNote="Pass rate"
+                    icon={<Award className="h-5 w-5" />}
+                    points={emptyScores}
+                  />
+                </div>
+                <div className="lg:col-span-5">
+                  <SegmentedProgress
+                    title="Progress"
+                    segments={[
+                      { label: "Assigned", value: exams.length, bars: 6, tone: "muted" },
+                      { label: "Completed", value: completed.length, bars: 4, tone: "accent" },
+                      { label: "Passed", value: passedCount, bars: 4, tone: "dark" },
+                    ]}
+                  />
+                </div>
               </div>
-              <div className="space-y-6 lg:col-span-5">
-                <SegmentedProgress
-                  title="Exam Progress"
-                  rightLabel="This quarter"
-                  segments={[
-                    { label: "Assigned", value: 3, bars: 10, tone: "muted" },
-                    { label: "Completed", value: 1, bars: 6, tone: "accent" },
-                    { label: "Passed", value: 1, bars: 6, tone: "dark" },
-                  ]}
-                />
-                <Panel className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-base font-bold text-ink">Next live exam</h2>
-                    <Badge tone="live">Live</Badge>
-                  </div>
-                  <div className="text-sm font-bold text-ink">{SAMPLE_EXAMS[0].title}</div>
-                  <div className="font-mono text-xs text-ink-muted">
-                    {SAMPLE_EXAMS[0].windowLabel} / {SAMPLE_EXAMS[0].durationMinutes} min timer
-                  </div>
-                  <Button variant="dark" size="sm" onClick={() => startExam(SAMPLE_EXAMS[0])}>Start exam now</Button>
-                </Panel>
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <PageHeader
-              title="My exams"
-              description="Every answer is saved locally first and synced automatically whenever online."
-            />
+            </>
+          ) : (
+            <>
+              <PageHeader title="Exams" />
 
-            <div className="space-y-3">
-              {SAMPLE_EXAMS.map((exam) => (
-                <Panel key={exam.id} className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-lg font-bold tracking-tight text-ink">{exam.title}</h2>
-                      <Badge tone={exam.status === "Live" ? "live" : exam.status === "Upcoming" ? "accent" : "neutral"}>
-                        {exam.status}
-                      </Badge>
-                      {exam.blockTabSwitch ? <Badge tone="dark">Kiosk lock</Badge> : null}
-                    </div>
-                    <div className="font-mono text-xs font-medium text-ink-muted">
-                      Window: {exam.windowLabel} / Timer: {exam.durationMinutes} min / {exam.maxPoints} pts
-                    </div>
-                  </div>
-                  <Button variant="primary" disabled={exam.status !== "Live"} onClick={() => startExam(exam)}>
-                    {exam.status === "Live" ? "Start exam" : exam.status}
-                  </Button>
+              {exams.length === 0 ? (
+                <Panel className="py-12 text-center text-sm font-medium text-ink-muted">
+                  No exams assigned yet.
                 </Panel>
-              ))}
-            </div>
-          </>
-        )}
+              ) : (
+                <div className="space-y-3">
+                  {exams.map((exam) => (
+                    <Panel key={exam.examId} className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-lg font-bold tracking-tight text-ink">{exam.title}</h2>
+                          <Badge tone={exam.status === "live" ? "live" : "neutral"}>{exam.status}</Badge>
+                        </div>
+                        <div className="font-mono text-xs font-medium text-ink-muted">
+                          {exam.durationMinutes} min / {exam.maxPoints} pts
+                        </div>
+                      </div>
+                      <Button variant="primary" disabled={exam.status !== "live"} onClick={() => startExam(exam)}>
+                        Start exam
+                      </Button>
+                    </Panel>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
         </div>
       </AppShell>
     );
   }
 
-  if (screen === "runner" && activeExam && draft) {
-    const question = SAMPLE_QUESTIONS[currentIndex];
+  if (screen === "runner" && activeExam && draft && questions.length > 0) {
+    const question = questions[currentIndex];
     const currentValue = draft.answers[question.id];
     return (
       <div key="runner" className="page-transition flex min-h-screen flex-col bg-canvas">
@@ -407,13 +389,13 @@ export function App() {
               <Flag className="h-3.5 w-3.5" />
               Flag
             </Button>
-            <Button variant="primary" size="sm" onClick={submitExam}>Submit exam</Button>
+            <Button variant="primary" size="sm" onClick={submitExam}>Submit</Button>
           </div>
         </header>
 
         {focusWarning ? (
           <div className="flex items-center justify-between bg-status-danger px-6 py-2.5 text-xs font-bold text-white">
-            <span>Window switch / Alt+Tab detected. Stay inside Coorexam — this event has been logged.</span>
+            <span>Window switch detected and logged.</span>
             <button type="button" onClick={() => setFocusWarning(false)} className="underline cursor-pointer">
               Dismiss
             </button>
@@ -425,7 +407,7 @@ export function App() {
             <Panel className="mx-auto max-w-3xl space-y-6">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <span className="font-mono text-xs font-bold text-ink-muted">
-                  Question {currentIndex + 1} of {SAMPLE_QUESTIONS.length}
+                  Question {currentIndex + 1} of {questions.length}
                 </span>
                 <span className="font-mono text-xs font-bold text-ink">{question.points} pts</span>
               </div>
@@ -456,7 +438,7 @@ export function App() {
               ) : (
                 <Textarea
                   className="min-h-48"
-                  placeholder="Write your answer here..."
+                  placeholder="Write your answer..."
                   value={typeof currentValue === "string" ? currentValue : ""}
                   onChange={(e) => updateAnswer(question.id, e.target.value)}
                 />
@@ -466,12 +448,8 @@ export function App() {
                 <Button variant="secondary" disabled={currentIndex === 0} onClick={() => setCurrentIndex((i) => i - 1)}>
                   Previous
                 </Button>
-                <Button
-                  variant="dark"
-                  disabled={currentIndex === SAMPLE_QUESTIONS.length - 1}
-                  onClick={() => setCurrentIndex((i) => i + 1)}
-                >
-                  Next question
+                <Button variant="dark" disabled={currentIndex === questions.length - 1} onClick={() => setCurrentIndex((i) => i + 1)}>
+                  Next
                 </Button>
               </div>
             </Panel>
@@ -479,9 +457,9 @@ export function App() {
 
           <aside className="w-64 shrink-0">
             <Panel className="space-y-3">
-              <div className="text-xs font-bold text-ink-muted">Question palette</div>
+              <div className="text-xs font-bold text-ink-muted">Questions</div>
               <div className="grid grid-cols-5 gap-2">
-                {SAMPLE_QUESTIONS.map((q, idx) => {
+                {questions.map((q, idx) => {
                   const answered = Boolean(draft.answers[q.id]);
                   const active = idx === currentIndex;
                   return (
@@ -506,25 +484,28 @@ export function App() {
           </aside>
         </div>
 
-        <Modal open={reportOpen} title="Flag question issue" onClose={() => setReportOpen(false)}>
+        <Modal open={reportOpen} title="Flag question" onClose={() => setReportOpen(false)}>
           <div className="space-y-4">
-            <Field label="Describe the problem">
-              <Textarea
-                placeholder="Typo, missing diagram, or unclear wording..."
-                value={reportReason}
-                onChange={(e) => setReportReason(e.target.value)}
-              />
+            <Field label="Reason">
+              <Textarea value={reportReason} onChange={(e) => setReportReason(e.target.value)} />
             </Field>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setReportOpen(false)}>Cancel</Button>
               <Button
                 variant="primary"
-                onClick={() => {
+                onClick={async () => {
+                  if (accessToken && reportReason.trim()) {
+                    await request(desktopApi.report, {
+                      method: "POST",
+                      headers: { Authorization: `Bearer ${accessToken}` },
+                      body: JSON.stringify({ examId: activeExam.examId, questionId: question.id, reason: reportReason.trim() }),
+                    }).catch(() => {});
+                  }
                   setReportReason("");
                   setReportOpen(false);
                 }}
               >
-                Send report
+                Send
               </Button>
             </div>
           </div>
@@ -537,20 +518,13 @@ export function App() {
     <div key="result" className="page-transition flex min-h-screen items-center justify-center bg-canvas p-8">
       <Panel className="w-full max-w-md space-y-5">
         <div className="space-y-1.5">
-          <Badge tone={online ? "live" : "warn"}>
-            {online ? "Submitted" : "Queued offline — will sync on reconnect"}
-          </Badge>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Exam finished</h1>
-          <p className="text-sm font-medium text-ink-muted">
-            {result
-              ? "Your answers are safely recorded. Open-text questions will be graded by your instructor."
-              : "Your answers have been submitted. Results are hidden until your organization releases them."}
-          </p>
+          <Badge tone={online ? "live" : "warn"}>{online ? "Submitted" : "Queued offline"}</Badge>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Exam submitted</h1>
         </div>
         {result ? (
           <div className="grid grid-cols-2 gap-3 border-y border-border py-4">
             <div>
-              <div className="text-xs font-bold text-ink-muted">Auto-graded score</div>
+              <div className="text-xs font-bold text-ink-muted">Auto score</div>
               <div className="font-mono text-2xl font-bold text-ink">
                 {result.earnedPoints} / {result.maxPoints}
               </div>
