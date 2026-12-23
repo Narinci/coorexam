@@ -4,6 +4,7 @@ import { loginSchema } from "@coreexam/shared";
 import { getDb } from "@/server/db";
 import { organizations, users } from "@/server/db/schema";
 import { getDesktopTokens } from "@/server/auth";
+import { recordAuditLog } from "@/server/audit";
 import { badRequest, errorResponse } from "@/server/http";
 
 export async function POST(request: Request) {
@@ -33,6 +34,18 @@ export async function POST(request: Request) {
       userId: user.id,
       tenantId: user.companyId,
       role: user.role,
+    });
+
+    await recordAuditLog({
+      request,
+      actorId: user.id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      companyId: user.companyId,
+      severity: "info",
+      action: "desktop.login",
+      targetType: "user",
+      targetId: user.id,
     });
 
     return Response.json({

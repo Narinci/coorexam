@@ -17,6 +17,7 @@ export const examStatusEnum = pgEnum("exam_status", ["draft", "published", "live
 export const sessionStatusEnum = pgEnum("session_status", ["not_started", "in_progress", "submitted", "expired"]);
 export const questionTypeEnum = pgEnum("question_type", ["multiple_choice", "open_text"]);
 export const reportStatusEnum = pgEnum("report_status", ["open", "resolved"]);
+export const auditSeverityEnum = pgEnum("audit_severity", ["info", "warning", "critical"]);
 
 export const organizations = pgTable("organizations", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -163,11 +164,22 @@ export const questionReports = pgTable("question_reports", {
 
 export const auditLogs = pgTable("audit_logs", {
   id: uuid("id").defaultRandom().primaryKey(),
-  actorId: uuid("actor_id").notNull().references(() => users.id),
-  companyId: uuid("company_id").references(() => organizations.id),
+  actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+  actorEmail: text("actor_email").notNull().default("unknown"),
+  actorRole: text("actor_role").notNull().default("anonymous"),
+  companyId: uuid("company_id").references(() => organizations.id, { onDelete: "set null" }),
+  severity: auditSeverityEnum("severity").notNull().default("info"),
   action: text("action").notNull(),
   targetType: text("target_type").notNull(),
   targetId: text("target_id").notNull(),
+  ipAddress: text("ip_address").notNull(),
+  userAgent: text("user_agent").notNull(),
+  deviceType: text("device_type").notNull(),
+  os: text("os").notNull(),
+  browser: text("browser").notNull(),
+  country: text("country"),
   metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+  prevHash: text("prev_hash").notNull(),
+  entryHash: text("entry_hash").notNull().unique(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });

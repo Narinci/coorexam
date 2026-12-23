@@ -4,6 +4,7 @@ import { loginSchema } from "@coreexam/shared";
 import { getDb } from "@/server/db";
 import { organizations, users } from "@/server/db/schema";
 import { webSessions } from "@/server/auth";
+import { recordAuditLog } from "@/server/audit";
 import { badRequest, errorResponse } from "@/server/http";
 
 const roleRedirects: Record<string, string> = {
@@ -42,16 +43,50 @@ export async function POST(request: Request) {
 
     const [user] = await db.select().from(users).where(whereClause).limit(1);
     if (!user || !user.passwordHash || user.role === "candidate") {
+      await recordAuditLog({
+        request,
+        actorEmail: parsed.data.email.toLowerCase(),
+        actorRole: "anonymous",
+        severity: "warning",
+        action: "auth.login_failed",
+        targetType: "session",
+        targetId: parsed.data.email.toLowerCase(),
+      });
       return Response.json({ error: "Invalid credentials" }, { status: 401 });
     }
 
     const valid = await verifyPassword(parsed.data.password, user.passwordHash);
-    if (!valid) return Response.json({ error: "Invalid credentials" }, { status: 401 });
+    if (!valid) {
+      await recordAuditLog({
+        request,
+        actorId: user.id,
+        actorEmail: user.email,
+        actorRole: user.role,
+        companyId: user.companyId,
+        severity: user.role === "superadmin" ? "critical" : "warning",
+        action: "auth.login_failed",
+        targetType: "user",
+        targetId: user.id,
+      });
+      return Response.json({ error: "Invalid credentials" }, { status: 401 });
+    }
 
     const { token, session } = await webSessions.create({
       userId: user.id,
       tenantId: user.companyId,
       role: user.role,
+    });
+
+    await recordAuditLog({
+      request,
+      actorId: user.id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      companyId: user.companyId,
+      severity: user.role === "superadmin" ? "warning" : "info",
+      action: "auth.login",
+      targetType: "session",
+      targetId: session.id,
     });
 
     return Response.json(
