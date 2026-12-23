@@ -54,7 +54,7 @@ export function LoginForm({ organizationSlug }: { organizationSlug?: string }) {
           </p>
         </div>
         <div className="text-xs font-bold text-ink-muted">
-          Core Exam by Narinci
+          Coorexam by Narinci
         </div>
       </section>
 
