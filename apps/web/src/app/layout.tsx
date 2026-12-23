@@ -15,7 +15,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Coorexam Ã¢â‚¬â€ Narinci",
+  title: "Coorexam - Narinci",
   description: "Cooperative examination and assessment platform",
 };
 
