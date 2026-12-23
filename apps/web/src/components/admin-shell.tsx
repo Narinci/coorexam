@@ -2,36 +2,59 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Building2, FileSpreadsheet, LogOut, ShieldCheck, Trash2, Users } from "lucide-react";
-import { AppShell, Button, type NavLinkItem } from "@coreexam/ui";
+import {
+  BarChart3,
+  Building2,
+  FilePlus2,
+  FileSpreadsheet,
+  LayoutDashboard,
+  LogOut,
+  ShieldCheck,
+  Trash2,
+  Users,
+} from "lucide-react";
+import { AppShell, Badge, Button, type NavLinkItem } from "@coreexam/ui";
 import type { ReactNode } from "react";
 
 type PortalSection = "super" | "system" | "company";
 
 const navBySection: Record<PortalSection, Array<{ href: string; label: string; icon: ReactNode }>> = {
   super: [
-    { href: "/admin/super", label: "Organizations", icon: <Building2 className="h-4 w-4" /> },
+    { href: "/admin/super", label: "Companies", icon: <Building2 className="h-4 w-4" /> },
+    { href: "/admin/exams/new", label: "Create exam", icon: <FilePlus2 className="h-4 w-4" /> },
     { href: "/admin/system/users", label: "Administrators", icon: <Users className="h-4 w-4" /> },
-    { href: "/admin/system/trash", label: "Trash Bin", icon: <Trash2 className="h-4 w-4" /> },
+    { href: "/admin/system/trash", label: "Trash bin", icon: <Trash2 className="h-4 w-4" /> },
   ],
   system: [
     { href: "/admin/system", label: "Overview", icon: <ShieldCheck className="h-4 w-4" /> },
-    { href: "/admin/system/users", label: "Administrators", icon: <Users className="h-4 w-4" /> },
-    { href: "/admin/system/trash", label: "Trash Bin", icon: <Trash2 className="h-4 w-4" /> },
+    { href: "/admin/exams/new", label: "Create exam", icon: <FilePlus2 className="h-4 w-4" /> },
+    { href: "/admin/system/users", label: "Users", icon: <Users className="h-4 w-4" /> },
+    { href: "/admin/system/trash", label: "Trash bin", icon: <Trash2 className="h-4 w-4" /> },
   ],
   company: [
-    { href: "/admin/company", label: "Exams", icon: <FileSpreadsheet className="h-4 w-4" /> },
-    { href: "/admin/company/stats", label: "Analytics", icon: <BarChart3 className="h-4 w-4" /> },
+    { href: "/admin/company", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { href: "/admin/company/stats", label: "Statistics", icon: <BarChart3 className="h-4 w-4" /> },
+    { href: "/admin/company/exams", label: "Exams", icon: <FileSpreadsheet className="h-4 w-4" /> },
   ],
 };
 
 const labels: Record<PortalSection, string> = {
   super: "Super Admin",
   system: "System Admin",
-  company: "Corporate Admin",
+  company: "Company Manager",
 };
 
-export function AdminShell({ section, children }: { section: PortalSection; children: ReactNode }) {
+export function AdminShell({
+  section,
+  brandTitle,
+  accentColor,
+  children,
+}: {
+  section: PortalSection;
+  brandTitle?: string;
+  accentColor?: string;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -48,8 +71,13 @@ export function AdminShell({ section, children }: { section: PortalSection; chil
   return (
     <AppShell
       logoSrc="/narinci-logo.png"
+      brandTitle={brandTitle ?? "Coorexam"}
       roleLabel={labels[section]}
+      accentColor={accentColor}
       nav={nav}
+      topRight={
+        <Badge tone={section === "super" ? "accent" : "dark"}>{labels[section]}</Badge>
+      }
       renderLink={(item, className) => (
         <Link href={item.href} className={className}>
           {item.icon}

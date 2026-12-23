@@ -23,20 +23,31 @@ export const organizations = pgTable("organizations", {
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   logoUrl: text("logo_url"),
+  accentColor: text("accent_color").notNull().default("#f05a1a"),
+  loginHeadline: text("login_headline").notNull().default(""),
+  loginMessage: text("login_message").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
 
-export const users = pgTable("users", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  companyId: uuid("company_id").references(() => organizations.id),
-  email: text("email").notNull().unique(),
-  fullName: text("full_name").notNull(),
-  role: roleEnum("role").notNull(),
-  passwordHash: text("password_hash"),
-  accessCodeHash: text("access_code_hash"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    companyId: uuid("company_id").references(() => organizations.id),
+    email: text("email").notNull().unique(),
+    fullName: text("full_name").notNull(),
+    role: roleEnum("role").notNull(),
+    passwordHash: text("password_hash"),
+    accessCodeHash: text("access_code_hash"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("users_single_superadmin_idx")
+      .on(table.role)
+      .where(sql`${table.role} = 'superadmin'`),
+  ],
+);
 
 export const sessions = pgTable("sessions", {
   id: uuid("id").primaryKey(),
@@ -71,9 +82,12 @@ export const exams = pgTable("exams", {
   passThreshold: integer("pass_threshold").notNull(),
   startsAt: timestamp("starts_at", { withTimezone: true }),
   endsAt: timestamp("ends_at", { withTimezone: true }),
-  randomizeQuestions: boolean("randomize_questions").notNull().default(false),
-  showResultsImmediately: boolean("show_results_immediately").notNull().default(true),
+  randomizeQuestions: boolean("randomize_questions").notNull().default(true),
+  randomizeOptions: boolean("randomize_options").notNull().default(true),
+  showResultsImmediately: boolean("show_results_immediately").notNull().default(false),
   kioskMode: boolean("kiosk_mode").notNull().default(true),
+  blockTabSwitch: boolean("block_tab_switch").notNull().default(true),
+  maxViolations: integer("max_violations").notNull().default(3),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
@@ -108,6 +122,7 @@ export const examSessions = pgTable(
     companyId: uuid("company_id").notNull().references(() => organizations.id),
     status: sessionStatusEnum("status").notNull().default("not_started"),
     syncVersion: integer("sync_version").notNull().default(0),
+    focusViolations: integer("focus_violations").notNull().default(0),
     extraMinutes: integer("extra_minutes").notNull().default(0),
     earnedPoints: integer("earned_points"),
     passed: boolean("passed"),
