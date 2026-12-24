@@ -23,14 +23,19 @@ interface CompanyRow {
   accentColor: string;
 }
 
-const emptyActivity = [
-  { label: "Mon", shortLabel: "M", value: 0, displayValue: "0" },
-  { label: "Tue", shortLabel: "T", value: 0, displayValue: "0" },
-  { label: "Wed", shortLabel: "W", value: 0, displayValue: "0" },
-  { label: "Thu", shortLabel: "T", value: 0, displayValue: "0" },
-  { label: "Fri", shortLabel: "F", value: 0, displayValue: "0" },
-  { label: "Sat", shortLabel: "S", value: 0, displayValue: "0" },
-  { label: "Sun", shortLabel: "S", value: 0, displayValue: "0" },
+const monthlySessions = [
+  { label: "Jan", shortLabel: "Jan", value: 0, displayValue: "0" },
+  { label: "Feb", shortLabel: "Feb", value: 0, displayValue: "0" },
+  { label: "Mar", shortLabel: "Mar", value: 0, displayValue: "0" },
+  { label: "Apr", shortLabel: "Apr", value: 0, displayValue: "0" },
+  { label: "May", shortLabel: "May", value: 0, displayValue: "0" },
+  { label: "Jun", shortLabel: "Jun", value: 0, displayValue: "0" },
+  { label: "Jul", shortLabel: "Jul", value: 0, displayValue: "0" },
+  { label: "Aug", shortLabel: "Aug", value: 0, displayValue: "0" },
+  { label: "Sep", shortLabel: "Sep", value: 0, displayValue: "0" },
+  { label: "Oct", shortLabel: "Oct", value: 0, displayValue: "0" },
+  { label: "Nov", shortLabel: "Nov", value: 0, displayValue: "0" },
+  { label: "Dec", shortLabel: "Dec", value: 0, displayValue: "0" },
 ];
 
 export default function SuperAdminPage() {
@@ -94,11 +99,11 @@ export default function SuperAdminPage() {
         <div className="lg:col-span-7">
           <LollipopChart
             title="Sessions"
-            subtitle="Completed exams by day"
+            subtitle="Completed exams by month"
             headline="0"
-            headlineNote="Last 7 days"
+            headlineNote="Last 12 months"
             icon={<Building2 className="h-5 w-5" />}
-            points={emptyActivity}
+            points={monthlySessions}
           />
         </div>
         <div className="lg:col-span-5">
