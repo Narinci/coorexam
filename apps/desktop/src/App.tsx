@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Award, FileSpreadsheet, Flag, LayoutDashboard, LogOut, ShieldAlert, WifiOff } from "lucide-react";
+import { Award, FileSpreadsheet, Flag, LayoutDashboard, LogOut, RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
 import { desktopApi, type QuestionOption, type QuestionType, type ScoreSummary } from "@coreexam/shared";
 import {
   AppShell,
@@ -29,8 +29,8 @@ import { request } from "./lib/api";
 type Screen = "login" | "dashboard" | "exams" | "runner" | "result";
 
 interface AssignedExam {
-  sessionId: string;
-  sessionStatus: string;
+  sessionId: string | null;
+  sessionStatus: string | null;
   earnedPoints: number | null;
   passed: boolean | null;
   examId: string;
@@ -41,6 +41,12 @@ interface AssignedExam {
   maxPoints: number;
   showResultsImmediately: boolean;
   kioskMode: boolean;
+}
+
+interface CandidateProfile {
+  id: string;
+  fullName: string;
+  email: string;
 }
 
 interface RunnerQuestion {
@@ -69,6 +75,8 @@ export function App() {
   const [screen, setScreen] = useState<Screen>("login");
   const [online, setOnline] = useState(() => (typeof navigator !== "undefined" ? navigator.onLine : true));
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [candidate, setCandidate] = useState<CandidateProfile | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -140,20 +148,30 @@ export function App() {
     return () => window.clearTimeout(handle);
   }, [screen, online, draft, accessToken]);
 
+  async function fetchExams(token: string) {
+    setRefreshing(true);
+    try {
+      const list = await request<{ exams: AssignedExam[] }>(desktopApi.exams, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setExams(list.exams);
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   async function handleLogin(email: string, accessCode: string) {
     if (!email.trim() || !accessCode.trim()) return;
     setLoginError(null);
     setSubmitting(true);
     try {
-      const auth = await request<{ accessToken: string }>(desktopApi.login, {
+      const auth = await request<{ accessToken: string; candidate?: CandidateProfile }>(desktopApi.login, {
         method: "POST",
         body: JSON.stringify({ email: email.trim(), password: accessCode }),
       });
       setAccessToken(auth.accessToken);
-      const list = await request<{ exams: AssignedExam[] }>(desktopApi.exams, {
-        headers: { Authorization: `Bearer ${auth.accessToken}` },
-      });
-      setExams(list.exams);
+      setCandidate(auth.candidate ?? { id: "", fullName: email.trim(), email: email.trim() });
+      await fetchExams(auth.accessToken);
       setScreen("dashboard");
     } catch {
       setLoginError("Invalid credentials or server unreachable");
@@ -240,6 +258,7 @@ export function App() {
         brandTitle="Coorexam"
         roleLabel="Candidate"
         nav={nav}
+        user={candidate}
         topRight={
           !online ? (
             <Badge tone="warn">
@@ -265,6 +284,7 @@ export function App() {
             className="w-full justify-start text-ink-muted"
             onClick={() => {
               setAccessToken(null);
+              setCandidate(null);
               setExams([]);
               setScreen("login");
             }}
@@ -316,7 +336,17 @@ export function App() {
             </>
           ) : (
             <>
-              <PageHeader title="Exams" />
+              <PageHeader
+                title="Exams"
+                actions={
+                  accessToken ? (
+                    <Button variant="secondary" size="sm" disabled={refreshing} onClick={() => fetchExams(accessToken)}>
+                      <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                      Refresh
+                    </Button>
+                  ) : undefined
+                }
+              />
 
               {exams.length === 0 ? (
                 <Panel className="py-12 text-center text-sm font-medium text-ink-muted">
@@ -324,22 +354,30 @@ export function App() {
                 </Panel>
               ) : (
                 <div className="space-y-3">
-                  {exams.map((exam) => (
-                    <Panel key={exam.examId} className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-lg font-bold tracking-tight text-ink">{exam.title}</h2>
-                          <Badge tone={exam.status === "live" ? "live" : "neutral"}>{exam.status}</Badge>
+                  {exams.map((exam) => {
+                    const alreadySubmitted = exam.sessionStatus === "submitted" || exam.sessionStatus === "expired";
+                    return (
+                      <Panel key={exam.examId} className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="text-lg font-bold tracking-tight text-ink">{exam.title}</h2>
+                            <Badge tone={exam.status === "live" ? "live" : "neutral"}>{exam.status}</Badge>
+                            {alreadySubmitted ? <Badge tone="dark">Completed</Badge> : null}
+                          </div>
+                          <div className="font-mono text-xs font-medium text-ink-muted">
+                            {exam.durationMinutes} min / {exam.maxPoints} pts
+                          </div>
                         </div>
-                        <div className="font-mono text-xs font-medium text-ink-muted">
-                          {exam.durationMinutes} min / {exam.maxPoints} pts
-                        </div>
-                      </div>
-                      <Button variant="primary" disabled={exam.status !== "live"} onClick={() => startExam(exam)}>
-                        Start exam
-                      </Button>
-                    </Panel>
-                  ))}
+                        <Button
+                          variant="primary"
+                          disabled={exam.status !== "live" || alreadySubmitted}
+                          onClick={() => startExam(exam)}
+                        >
+                          {alreadySubmitted ? "Submitted" : "Start exam"}
+                        </Button>
+                      </Panel>
+                    );
+                  })}
                 </div>
               )}
             </>
