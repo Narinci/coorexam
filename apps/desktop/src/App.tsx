@@ -1,13 +1,12 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Award, FileSpreadsheet, Flag, LayoutDashboard, LogOut, ShieldAlert, Wifi, WifiOff } from "lucide-react";
 import { desktopApi, type QuestionOption, type QuestionType, type ScoreSummary } from "@coreexam/shared";
 import {
   AppShell,
   Badge,
-  BrandMark,
   Button,
   Field,
-  Input,
+  LoginCard,
   LollipopChart,
   Modal,
   PageHeader,
@@ -69,8 +68,6 @@ function formatTimer(seconds: number) {
 export function App() {
   const [screen, setScreen] = useState<Screen>("login");
   const [online, setOnline] = useState(() => (typeof navigator !== "undefined" ? navigator.onLine : true));
-  const [email, setEmail] = useState("");
-  const [accessCode, setAccessCode] = useState("");
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -142,8 +139,7 @@ export function App() {
     return () => window.clearTimeout(handle);
   }, [screen, online, draft, accessToken]);
 
-  async function handleLogin(event: FormEvent) {
-    event.preventDefault();
+  async function handleLogin(email: string, accessCode: string) {
     if (!email.trim() || !accessCode.trim()) return;
     setLoginError(null);
     setSubmitting(true);
@@ -212,33 +208,20 @@ export function App() {
 
   if (screen === "login") {
     return (
-      <div key="login" className="page-transition flex min-h-screen items-center justify-center bg-canvas p-6">
-        <div className="w-full max-w-md space-y-6 rounded-[28px] border border-border/70 bg-surface p-8 shadow-[var(--shadow-card)]">
-          <div className="flex items-center justify-between">
-            <BrandMark logoSrc="/narinci-logo.png" title="Coorexam" subtitle="Candidate Desktop" />
-            <Badge tone={online ? "live" : "warn"}>{online ? "Online" : "Offline"}</Badge>
-          </div>
-          <form onSubmit={handleLogin} className="space-y-5">
-            <h1 className="text-3xl font-bold tracking-[-0.03em] text-ink">Candidate sign in</h1>
-            <div className="space-y-4">
-              <Field label="Email">
-                <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="candidate@company.com" />
-              </Field>
-              <Field label="Access code or password">
-                <Input type="password" required value={accessCode} onChange={(e) => setAccessCode(e.target.value)} placeholder="ABCD-EFGH" />
-              </Field>
-            </div>
-            {loginError ? (
-              <div className="rounded-2xl border border-status-danger/30 bg-status-danger-bg px-3.5 py-2.5 text-xs font-bold text-status-danger">
-                {loginError}
-              </div>
-            ) : null}
-            <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
-              {submitting ? "Signing in..." : "Sign in"}
-            </Button>
-          </form>
-        </div>
-      </div>
+      <LoginCard
+        logoSrc="/narinci-logo.png"
+        brandTitle="Coorexam"
+        headline="Candidate Portal"
+        description="Take assigned exams with offline-first local saving and automatic sync."
+        emailLabel="Email"
+        emailPlaceholder="candidate@company.com"
+        passwordLabel="Access code or password"
+        passwordPlaceholder="ABCD-EFGH"
+        submitting={submitting}
+        error={loginError}
+        statusBadge={<Badge tone={online ? "live" : "warn"}>{online ? "Online" : "Offline"}</Badge>}
+        onSubmit={handleLogin}
+      />
     );
   }
 
