@@ -12,3 +12,4 @@ export { Modal } from "./modal";
 export { DataTable } from "./table";
 export { AppShell, BrandMark } from "./shell";
 export type { NavLinkItem } from "./shell";
+export { LoginCard } from "./login-card";
