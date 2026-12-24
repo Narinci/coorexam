@@ -80,6 +80,7 @@ export function App() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
+  const [reportSent, setReportSent] = useState(false);
   const [focusWarning, setFocusWarning] = useState(false);
   const [result, setResult] = useState<ScoreSummary | null>(null);
 
@@ -370,7 +371,7 @@ export function App() {
             </div>
             <Button variant="secondary" size="sm" onClick={() => setReportOpen(true)}>
               <Flag className="h-3.5 w-3.5" />
-              Flag
+              Report question
             </Button>
             <Button variant="primary" size="sm" onClick={submitExam}>Submit</Button>
           </div>
@@ -380,6 +381,15 @@ export function App() {
           <div className="flex items-center justify-between bg-status-danger px-6 py-2.5 text-xs font-bold text-white">
             <span>Window switch detected and logged.</span>
             <button type="button" onClick={() => setFocusWarning(false)} className="underline cursor-pointer">
+              Dismiss
+            </button>
+          </div>
+        ) : null}
+
+        {reportSent ? (
+          <div className="flex items-center justify-between bg-status-live-bg px-6 py-2 text-xs font-bold text-status-live">
+            <span>Question reported to administrators.</span>
+            <button type="button" onClick={() => setReportSent(false)} className="underline cursor-pointer">
               Dismiss
             </button>
           </div>
@@ -467,15 +477,32 @@ export function App() {
           </aside>
         </div>
 
-        <Modal open={reportOpen} title="Flag question" onClose={() => setReportOpen(false)}>
+        <Modal open={reportOpen} title="Report question" onClose={() => setReportOpen(false)}>
           <div className="space-y-4">
-            <Field label="Reason">
-              <Textarea value={reportReason} onChange={(e) => setReportReason(e.target.value)} />
+            <div className="flex flex-wrap gap-2">
+              {["Typo / unclear wording", "Wrong or missing options", "Image or diagram issue"].map((preset) => (
+                <Button
+                  key={preset}
+                  size="sm"
+                  variant={reportReason === preset ? "dark" : "secondary"}
+                  onClick={() => setReportReason(preset)}
+                >
+                  {preset}
+                </Button>
+              ))}
+            </div>
+            <Field label="Describe the issue">
+              <Textarea
+                placeholder="Explain what is wrong with this question..."
+                value={reportReason}
+                onChange={(e) => setReportReason(e.target.value)}
+              />
             </Field>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setReportOpen(false)}>Cancel</Button>
               <Button
                 variant="primary"
+                disabled={!reportReason.trim()}
                 onClick={async () => {
                   if (accessToken && reportReason.trim()) {
                     await request(desktopApi.report, {
@@ -486,9 +513,10 @@ export function App() {
                   }
                   setReportReason("");
                   setReportOpen(false);
+                  setReportSent(true);
                 }}
               >
-                Send
+                Submit report
               </Button>
             </div>
           </div>
