@@ -11,6 +11,18 @@ export interface NavLinkItem {
   icon?: ReactNode;
 }
 
+export interface ShellUser {
+  fullName: string;
+  email?: string;
+}
+
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "U";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function BrandMark({
   logoSrc,
   title = "Coorexam",
@@ -37,6 +49,7 @@ export function AppShell({
   roleLabel,
   accentColor,
   nav,
+  user,
   footer,
   topRight,
   renderLink,
@@ -47,6 +60,7 @@ export function AppShell({
   roleLabel: string;
   accentColor?: string;
   nav: NavLinkItem[];
+  user?: ShellUser | null;
   footer?: ReactNode;
   topRight?: ReactNode;
   renderLink: (item: NavLinkItem, className: string) => ReactNode;
@@ -80,7 +94,24 @@ export function AppShell({
           );
         })}
       </nav>
-      {footer ? <div className="mt-4 border-t border-border pt-4">{footer}</div> : null}
+      {user || footer ? (
+        <div className="mt-4 space-y-2 border-t border-border pt-4">
+          {user ? (
+            <div className="flex items-center gap-2.5 rounded-2xl bg-surface-subtle px-3 py-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">
+                {getInitials(user.fullName)}
+              </div>
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-xs font-bold text-ink">{user.fullName}</div>
+                {user.email ? (
+                  <div className="truncate text-[11px] font-medium text-ink-muted">{user.email}</div>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+          {footer}
+        </div>
+      ) : null}
     </div>
   );
 
