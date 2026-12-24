@@ -1,20 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   ArrowLeft,
+  BarChart3,
   CalendarClock,
   CheckCircle2,
   Download,
   ExternalLink,
   FileJson,
+  FilePlus2,
+  FileSpreadsheet,
   FolderTree,
   Plus,
   ShieldAlert,
   Shuffle,
   Trash2,
   Upload,
+  Users,
 } from "lucide-react";
 import {
   QUESTION_IMPORT_TEMPLATE,
@@ -23,7 +27,7 @@ import {
   type PublishQuestionInput,
   type QuestionType,
 } from "@coreexam/shared";
-import { Badge, Button, DataTable, Field, Input, Panel, Select, StatStrip, Tabs, Textarea } from "@coreexam/ui";
+import { AppShell, Badge, Button, DataTable, Field, Input, PageHeader, Panel, Select, StatStrip, Tabs, Textarea } from "@coreexam/ui";
 import { CompanyCandidatesPanel } from "./company-candidates";
 import { downloadJson } from "@/lib/download";
 
@@ -219,68 +223,82 @@ export function CompanyControlPanel({
     setSection("exams");
   }
 
-  const sectionItems = [
-    { id: "exams", label: "Exams", count: exams.length },
-    ...(canManageExams ? [{ id: "create", label: "Create exam" }] : []),
-    { id: "candidates", label: "Candidates" },
-    { id: "stats", label: "Statistics" },
+  const nav = [
+    { href: "exams", label: "Exams", active: section === "exams", icon: <FileSpreadsheet className="h-4 w-4" /> },
+    ...(canManageExams
+      ? [{ href: "create", label: "Create exam", active: section === "create", icon: <FilePlus2 className="h-4 w-4" /> }]
+      : []),
+    { href: "candidates", label: "Candidates", active: section === "candidates", icon: <Users className="h-4 w-4" /> },
+    { href: "stats", label: "Statistics", active: section === "stats", icon: <BarChart3 className="h-4 w-4" /> },
   ];
 
   return (
-    <div
-      className="min-h-screen bg-canvas text-ink"
-      style={{ "--accent": company.accentColor } as CSSProperties}
+    <AppShell
+      logoSrc="/narinci-logo.png"
+      brandTitle={company.name}
+      roleLabel="Company workspace"
+      accentColor={company.accentColor}
+      nav={nav}
+      topRight={
+        <Link href={`/login/${company.slug}`}>
+          <Button variant="secondary" size="sm">
+            <ExternalLink className="h-3.5 w-3.5" />
+            Login page
+          </Button>
+        </Link>
+      }
+      renderLink={(item, className) => (
+        <button
+          type="button"
+          onClick={() => setSection(item.href)}
+          className={`${className} w-full text-left cursor-pointer`}
+        >
+          {item.icon}
+          <span>{item.label}</span>
+        </button>
+      )}
+      footer={
+        showBackToPlatform ? (
+          <Link href="/admin/super">
+            <Button variant="ghost" size="sm" className="w-full justify-start text-ink-muted">
+              <ArrowLeft className="h-4 w-4" />
+              Back to companies
+            </Button>
+          </Link>
+        ) : undefined
+      }
     >
-      <header className="border-b border-white/10 bg-ink text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3.5">
-            <span
-              className="flex h-10 w-10 items-center justify-center rounded-2xl text-sm font-bold text-white"
-              style={{ backgroundColor: company.accentColor }}
-            >
-              {company.name.slice(0, 2).toUpperCase()}
-            </span>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-xl font-bold tracking-[-0.03em] sm:text-2xl">{company.name}</h1>
-                <span className="rounded-full bg-white/12 px-2.5 py-0.5 text-[11px] font-bold text-white/90">
-                  Company Control Panel
-                </span>
-              </div>
-              <div className="mt-0.5 font-mono text-xs text-white/60">/login/{company.slug}</div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/login/${company.slug}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-4 text-xs font-bold text-white transition-colors hover:bg-white/20"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Login page
-            </Link>
-            {showBackToPlatform ? (
-              <Link
-                href="/admin/super"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-ink transition-opacity hover:opacity-90"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Back to companies
-              </Link>
-            ) : null}
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-        <StatStrip
-          items={[
-            { label: "Exams", value: exams.length },
-            { label: "Live", value: exams.filter((e) => e.status === "live").length },
-            { label: "Drafts", value: exams.filter((e) => e.status === "draft").length },
-            { label: "Closed", value: exams.filter((e) => e.status === "closed").length },
-          ]}
+      <div key={section} className="page-transition space-y-6">
+        <PageHeader
+          title={
+            section === "exams"
+              ? `${company.name} exams`
+              : section === "create"
+                ? `Create exam`
+                : section === "candidates"
+                  ? "Candidates"
+                  : "Statistics"
+          }
+          actions={
+            section === "exams" && canManageExams ? (
+              <Button variant="primary" onClick={() => setSection("create")}>
+                <FilePlus2 className="h-4 w-4" />
+                Create exam
+              </Button>
+            ) : undefined
+          }
         />
+
+        {section === "exams" ? (
+          <StatStrip
+            items={[
+              { label: "Exams", value: exams.length },
+              { label: "Live", value: exams.filter((e) => e.status === "live").length },
+              { label: "Drafts", value: exams.filter((e) => e.status === "draft").length },
+              { label: "Closed", value: exams.filter((e) => e.status === "closed").length },
+            ]}
+          />
+        ) : null}
 
         {statusMsg ? (
           <div className="rounded-2xl border border-status-live/30 bg-status-live-bg px-4 py-3 text-sm font-bold text-status-live">
@@ -288,24 +306,21 @@ export function CompanyControlPanel({
           </div>
         ) : null}
 
-        <Tabs active={section} onChange={setSection} items={sectionItems}>
-          {section === "exams" ? (
-            <div className="page-transition space-y-4">
-              <DataTable
-                headers={["Exam", "Duration", "Max points", "Status", ""]}
-                empty={`No exams created for ${company.name} yet.`}
-                rows={exams.map((exam) => [
-                  exam.title,
-                  <span key={`${exam.id}-d`} className="font-mono text-xs">{exam.durationMinutes} min</span>,
-                  <span key={`${exam.id}-p`} className="font-mono text-xs">{exam.maxPoints} pts</span>,
-                  <Badge key={`${exam.id}-s`} tone={exam.status === "live" ? "live" : "neutral"}>{exam.status}</Badge>,
-                  <Link key={`${exam.id}-o`} href={`/admin/exams/${exam.id}`}>
-                    <Button size="sm" variant="dark">Open</Button>
-                  </Link>,
-                ])}
-              />
-            </div>
-          ) : null}
+        {section === "exams" ? (
+          <DataTable
+            headers={["Exam", "Duration", "Max points", "Status", ""]}
+            empty={`No exams created for ${company.name} yet.`}
+            rows={exams.map((exam) => [
+              exam.title,
+              <span key={`${exam.id}-d`} className="font-mono text-xs">{exam.durationMinutes} min</span>,
+              <span key={`${exam.id}-p`} className="font-mono text-xs">{exam.maxPoints} pts</span>,
+              <Badge key={`${exam.id}-s`} tone={exam.status === "live" ? "live" : "neutral"}>{exam.status}</Badge>,
+              <Link key={`${exam.id}-o`} href={`/admin/exams/${exam.id}`}>
+                <Button size="sm" variant="dark">Open</Button>
+              </Link>,
+            ])}
+          />
+        ) : null}
 
           {section === "create" && canManageExams ? (
             <form onSubmit={handleSaveExam} className="page-transition space-y-6">
@@ -584,16 +599,13 @@ export function CompanyControlPanel({
           ) : null}
 
           {section === "stats" ? (
-            <div className="page-transition space-y-6">
-              <DataTable
-                headers={["Category", "Questions", "Attempts", "Wrong answers", "Accuracy"]}
-                empty="No category analytics data yet."
-                rows={[]}
-              />
-            </div>
+            <DataTable
+              headers={["Category", "Questions", "Attempts", "Wrong answers", "Accuracy"]}
+              empty="No category analytics data yet."
+              rows={[]}
+            />
           ) : null}
-        </Tabs>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
