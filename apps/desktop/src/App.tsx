@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Award, FileSpreadsheet, Flag, LayoutDashboard, LogOut, ShieldAlert, Wifi, WifiOff } from "lucide-react";
+import { Award, FileSpreadsheet, Flag, LayoutDashboard, LogOut, ShieldAlert, WifiOff } from "lucide-react";
 import { desktopApi, type QuestionOption, type QuestionType, type ScoreSummary } from "@coreexam/shared";
 import {
   AppShell,
@@ -219,7 +219,7 @@ export function App() {
         passwordPlaceholder="ABCD-EFGH"
         submitting={submitting}
         error={loginError}
-        statusBadge={<Badge tone={online ? "live" : "warn"}>{online ? "Online" : "Offline"}</Badge>}
+        statusBadge={!online ? <Badge tone="warn">Offline</Badge> : undefined}
         onSubmit={handleLogin}
       />
     );
@@ -240,10 +240,12 @@ export function App() {
         roleLabel="Candidate"
         nav={nav}
         topRight={
-          <Badge tone={online ? "live" : "warn"}>
-            {online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
-            {online ? "Online" : "Offline — Saved locally"}
-          </Badge>
+          !online ? (
+            <Badge tone="warn">
+              <WifiOff className="h-3.5 w-3.5" />
+              Offline — Saved locally
+            </Badge>
+          ) : undefined
         }
         renderLink={(item, className) => (
           <button
@@ -354,9 +356,7 @@ export function App() {
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-base font-bold tracking-tight text-ink">{activeExam.title}</span>
-            <Badge tone={online ? "live" : "warn"}>
-              {online ? "Online — Synced" : "Offline — Saved locally"}
-            </Badge>
+            {!online ? <Badge tone="warn">Offline — Saved locally</Badge> : null}
             {draft.focusViolations > 0 ? (
               <Badge tone="danger">
                 <ShieldAlert className="h-3.5 w-3.5" />
