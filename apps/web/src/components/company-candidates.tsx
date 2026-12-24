@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Download, FileJson, Upload, UserPlus, Users } from "lucide-react";
 import { CANDIDATE_IMPORT_TEMPLATE, parseCandidatesJson } from "@coreexam/shared";
 import { Badge, Button, DataTable, Field, Input, Modal, Panel } from "@coreexam/ui";
@@ -8,25 +8,9 @@ import { downloadJson } from "@/lib/download";
 
 interface CandidateItem {
   id: string;
-  companySlug: string;
   fullName: string;
   email: string;
-  accessCode: string;
-}
-
-const INITIAL_CANDIDATES: CandidateItem[] = [];
-
-const CODE_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
-
-function generateRandomPassword(): string {
-  const bytes = new Uint8Array(8);
-  crypto.getRandomValues(bytes);
-  let out = "";
-  for (let i = 0; i < 8; i++) {
-    out += CODE_CHARS[bytes[i] % CODE_CHARS.length];
-    if (i === 3) out += "-";
-  }
-  return out;
+  accessCode?: string;
 }
 
 export function CompanyCandidatesPanel({
@@ -37,7 +21,7 @@ export function CompanyCandidatesPanel({
   companyName: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [candidates, setCandidates] = useState<CandidateItem[]>(INITIAL_CANDIDATES);
+  const [candidates, setCandidates] = useState<CandidateItem[]>([]);
   const [open, setOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -47,42 +31,52 @@ export function CompanyCandidatesPanel({
   const [bulkDomain, setBulkDomain] = useState(`${companySlug}.com`);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const scoped = candidates.filter((c) => c.companySlug === companySlug);
+  useEffect(() => {
+    fetch(`/api/admin/candidates?companySlug=${encodeURIComponent(companySlug)}`)
+      .then((res) => (res.ok ? res.json() : { candidates: [] }))
+      .then((data: { candidates?: CandidateItem[] }) => {
+        if (Array.isArray(data.candidates)) setCandidates(data.candidates);
+      })
+      .catch(() => {});
+  }, [companySlug]);
 
-  function handleCreate(event: FormEvent) {
+  async function saveCandidates(list: Array<{ fullName: string; email: string }>) {
+    setNotice(null);
+    const res = await fetch("/api/admin/candidates", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ companySlug, candidates: list }),
+    });
+    const data = (await res.json()) as { candidates?: CandidateItem[]; error?: string };
+    if (!res.ok || !data.candidates) {
+      setNotice(data.error ?? "Failed to save candidates");
+      return;
+    }
+    setCandidates((prev) => [...data.candidates!, ...prev]);
+    setNotice(`Saved ${data.candidates.length} candidate(s) to database. Export JSON now to save their one-time access codes.`);
+  }
+
+  async function handleCreate(event: FormEvent) {
     event.preventDefault();
     if (!fullName.trim() || !email.trim()) return;
-    setCandidates((prev) => [
-      {
-        id: crypto.randomUUID(),
-        companySlug,
-        fullName: fullName.trim(),
-        email: email.trim().toLowerCase(),
-        accessCode: generateRandomPassword(),
-      },
-      ...prev,
-    ]);
+    await saveCandidates([{ fullName: fullName.trim(), email: email.trim().toLowerCase() }]);
     setFullName("");
     setEmail("");
     setOpen(false);
   }
 
-  function handleBulkGenerate(event: FormEvent) {
+  async function handleBulkGenerate(event: FormEvent) {
     event.preventDefault();
     const count = Math.min(500, Math.max(1, bulkCount));
-    const startIndex = scoped.length + 1;
-    const generated: CandidateItem[] = Array.from({ length: count }, (_, i) => {
+    const startIndex = candidates.length + 1;
+    const generated = Array.from({ length: count }, (_, i) => {
       const num = String(startIndex + i).padStart(3, "0");
       return {
-        id: crypto.randomUUID(),
-        companySlug,
         fullName: `${bulkPrefix} ${num}`,
         email: `${bulkPrefix.toLowerCase().replace(/[^a-z0-9]+/g, "")}${num}@${bulkDomain.trim()}`,
-        accessCode: generateRandomPassword(),
       };
     });
-    setCandidates((prev) => [...generated, ...prev]);
-    setNotice(`Generated ${count} candidates with random passwords.`);
+    await saveCandidates(generated);
     setBulkOpen(false);
   }
 
@@ -95,15 +89,7 @@ export function CompanyCandidatesPanel({
       setNotice(parsed.error);
       return;
     }
-    const imported: CandidateItem[] = parsed.items.map((item) => ({
-      id: crypto.randomUUID(),
-      companySlug,
-      fullName: item.fullName,
-      email: item.email,
-      accessCode: generateRandomPassword(),
-    }));
-    setCandidates((prev) => [...imported, ...prev]);
-    setNotice(`Imported ${imported.length} candidates.`);
+    await saveCandidates(parsed.items);
   }
 
   return (
@@ -111,7 +97,7 @@ export function CompanyCandidatesPanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <h2 className="text-lg font-bold tracking-[-0.02em] text-ink">Candidates</h2>
-          <Badge tone="neutral">{scoped.length}</Badge>
+          <Badge tone="neutral">{candidates.length}</Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={handleImportJson} />
@@ -126,11 +112,15 @@ export function CompanyCandidatesPanel({
           <Button
             variant="secondary"
             size="sm"
-            disabled={scoped.length === 0}
+            disabled={candidates.length === 0}
             onClick={() =>
               downloadJson(
                 `${companySlug}-candidates.json`,
-                scoped.map(({ fullName: n, email: e, accessCode: p }) => ({ fullName: n, email: e, password: p })),
+                candidates.map(({ fullName: n, email: e, accessCode: p }) => ({
+                  fullName: n,
+                  email: e,
+                  accessCode: p ?? "(hashed in database)",
+                })),
               )
             }
           >
@@ -155,13 +145,13 @@ export function CompanyCandidatesPanel({
       ) : null}
 
       <DataTable
-        headers={["Full name", "Email", "Password / Access code"]}
+        headers={["Full name", "Email", "One-time access code"]}
         empty={`No candidates in ${companyName}.`}
-        rows={scoped.map((c) => [
+        rows={candidates.map((c) => [
           c.fullName,
           <span key={`${c.id}-e`} className="font-mono text-xs text-ink-muted">{c.email}</span>,
           <span key={`${c.id}-c`} className="rounded-full bg-canvas px-3 py-1 font-mono text-xs font-bold text-ink">
-            {c.accessCode}
+            {c.accessCode ?? "Stored hashed"}
           </span>,
         ])}
       />
@@ -208,7 +198,7 @@ export function CompanyCandidatesPanel({
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setBulkOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="primary">Generate {bulkCount} with random passwords</Button>
+            <Button type="submit" variant="primary">Generate {bulkCount}</Button>
           </div>
         </form>
       </Modal>
