@@ -99,7 +99,7 @@ export function LollipopChart({
                   </div>
                   <span
                     className={cn(
-                      "flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-colors",
+                      "flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[11px] font-bold transition-colors",
                       active ? "bg-ink text-white" : "bg-canvas text-ink-muted group-hover:text-ink",
                     )}
                   >
