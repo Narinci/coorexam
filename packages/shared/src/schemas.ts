@@ -79,6 +79,19 @@ export const reportQuestionSchema = z.object({
   reason: z.string().min(4).max(1000),
 });
 
+export const bulkCandidatesSchema = z.object({
+  companySlug: z.string().min(1),
+  candidates: z
+    .array(
+      z.object({
+        fullName: z.string().min(2).max(120),
+        email: z.string().email(),
+      }),
+    )
+    .min(1)
+    .max(500),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type OrganizationInput = z.infer<typeof organizationSchema>;
 export type CreateUserInput = z.infer<typeof createUserSchema>;
