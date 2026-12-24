@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { Building2, FilePlus2, Plus } from "lucide-react";
+import { Building2, Plus } from "lucide-react";
 import {
   Button,
   DataTable,
@@ -74,18 +74,10 @@ export default function SuperAdminPage() {
       <PageHeader
         title="Companies"
         actions={
-          <>
-            <Link href="/admin/exams/new">
-              <Button variant="secondary">
-                <FilePlus2 className="h-4 w-4" />
-                Create exam
-              </Button>
-            </Link>
-            <Button variant="primary" onClick={() => setOpen(true)}>
-              <Plus className="h-4 w-4" />
-              New company
-            </Button>
-          </>
+          <Button variant="primary" onClick={() => setOpen(true)}>
+            <Plus className="h-4 w-4" />
+            New company
+          </Button>
         }
       />
 

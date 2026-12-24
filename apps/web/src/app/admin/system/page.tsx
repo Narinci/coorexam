@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, FilePlus2, ShieldCheck, Trash2, Users } from "lucide-react";
+import { Building2, ShieldCheck, Trash2, Users } from "lucide-react";
 import { Button, PageHeader, Panel, StatStrip } from "@coreexam/ui";
 import { AdminShell } from "@/components/admin-shell";
 
@@ -8,12 +8,12 @@ export default function SystemAdminPage() {
     <AdminShell section="system">
       <PageHeader
         title="System operations"
-        description="Create companies, build and manage exams, provision Company Managers and Candidates, and manage the trash bin."
+        description="Select a company to manage its exams and candidates, or manage platform administrators and trash."
         actions={
-          <Link href="/admin/exams/new">
+          <Link href="/admin/super">
             <Button variant="primary">
-              <FilePlus2 className="h-4 w-4" />
-              Create exam
+              <Building2 className="h-4 w-4" />
+              Open companies
             </Button>
           </Link>
         }
@@ -39,8 +39,8 @@ export default function SystemAdminPage() {
               Build detailed scheduled exams with shuffle, kiosk lock, and custom company windows.
             </p>
           </div>
-          <Link href="/admin/exams/new">
-            <Button variant="dark" size="sm">Open exam builder</Button>
+          <Link href="/admin/super">
+            <Button variant="dark" size="sm">Open companies</Button>
           </Link>
         </Panel>
 
