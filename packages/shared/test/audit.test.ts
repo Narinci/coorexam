@@ -36,7 +36,7 @@ describe("parseDeviceInfo", () => {
       "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1",
     });
 
-    expect(info.ipAddress).toBe("unknown");
+    expect(info.ipAddress).toBe("127.0.0.1");
     expect(info.os).toBe("iOS");
     expect(info.browser).toBe("Safari");
     expect(info.deviceType).toBe("Mobile");

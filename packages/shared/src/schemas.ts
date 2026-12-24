@@ -92,6 +92,12 @@ export const bulkCandidatesSchema = z.object({
     .max(500),
 });
 
+export const blockTargetSchema = z.object({
+  type: z.enum(["ip", "email"]),
+  value: z.string().min(3).max(160),
+  reason: z.string().max(300).optional().default("Blocked by administrator"),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type OrganizationInput = z.infer<typeof organizationSchema>;
 export type CreateUserInput = z.infer<typeof createUserSchema>;

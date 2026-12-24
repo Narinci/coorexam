@@ -52,7 +52,8 @@ export function parseDeviceInfo(headers: HeaderSource): DeviceInfo {
   const cfIp = readHeader(headers, "cf-connecting-ip").trim();
   const forwarded = readHeader(headers, "x-forwarded-for").split(",")[0]?.trim() ?? "";
   const realIp = readHeader(headers, "x-real-ip").trim();
-  const ipAddress = cfIp || forwarded || realIp || "unknown";
+  const rawIp = cfIp || forwarded || realIp || "127.0.0.1";
+  const ipAddress = rawIp === "::1" || rawIp === "::ffff:127.0.0.1" ? "127.0.0.1" : rawIp.replace(/^::ffff:/, "");
 
   const userAgent = readHeader(headers, "user-agent").trim() || "unknown";
   const country =
