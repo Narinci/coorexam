@@ -38,7 +38,7 @@ export function LollipopChart({
   const maxVal = Math.max(...points.map((p) => p.value), 1);
 
   return (
-    <section className="rounded-[var(--radius-lg)] border border-border/70 bg-surface p-6 shadow-[var(--shadow-card)]">
+    <section className="overflow-hidden rounded-[var(--radius-lg)] border border-border/70 bg-surface p-6 shadow-[var(--shadow-card)]">
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex items-center gap-3">
@@ -138,7 +138,7 @@ export function SegmentedProgress({
   segments: ProgressSegment[];
 }) {
   return (
-    <section className="rounded-[var(--radius-lg)] border border-border/70 bg-surface p-6 shadow-[var(--shadow-card)]">
+    <section className="overflow-hidden rounded-[var(--radius-lg)] border border-border/70 bg-surface p-6 shadow-[var(--shadow-card)]">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold tracking-[-0.02em] text-ink">{title}</h2>
         {rightLabel ? <span className="text-xs font-bold text-ink-muted">{rightLabel}</span> : null}
