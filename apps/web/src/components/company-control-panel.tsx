@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   ArrowLeft,
   BarChart3,
@@ -14,6 +14,7 @@ import {
   FileSpreadsheet,
   FolderTree,
   Plus,
+  Radio,
   ShieldAlert,
   Shuffle,
   Trash2,
@@ -23,7 +24,6 @@ import {
 import {
   QUESTION_IMPORT_TEMPLATE,
   parseQuestionsJson,
-  validateExamForPublish,
   type PublishQuestionInput,
   type QuestionType,
 } from "@coreexam/shared";
@@ -70,11 +70,15 @@ export function CompanyControlPanel({
 }) {
   const [section, setSection] = useState("exams");
   const [exams, setExams] = useState<CompanyExamRow[]>(initialExams);
+  const [currentUser, setCurrentUser] = useState<{ fullName: string; email: string } | null>(null);
 
   const questionFileRef = useRef<HTMLInputElement>(null);
   const [builderTab, setBuilderTab] = useState("questions");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [publishNow, setPublishNow] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [examDate, setExamDate] = useState("");
   const [windowStart, setWindowStart] = useState("14:00");
   const [windowEnd, setWindowEnd] = useState("16:00");
@@ -103,12 +107,26 @@ export function CompanyControlPanel({
   const [optC, setOptC] = useState("");
   const [optD, setOptD] = useState("");
   const [correctOpt, setCorrectOpt] = useState("a");
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<{ tone: "live" | "danger"; text: string } | null>(null);
   const [importNotice, setImportNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me")
+      .then((res) => (res.ok ? (res.json() as Promise<{ user?: { fullName: string; email: string } }>) : null))
+      .then((data) => {
+        if (active && data?.user) {
+          setCurrentUser({ fullName: data.user.fullName, email: data.user.email });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const totalDurationMinutes = durationDays * 1440 + durationHours * 60 + durationMinutes;
   const assignedPoints = questions.reduce((s, q) => s + q.points, 0);
-  const validation = validateExamForPublish({ maxPoints }, questions, []);
 
   function addCategory() {
     if (!catName.trim()) return;
@@ -175,52 +193,95 @@ export function CompanyControlPanel({
   async function handleSaveExam(event: FormEvent) {
     event.preventDefault();
     setStatusMsg(null);
-    const startsAt = examDate && windowStart ? new Date(`${examDate}T${windowStart}:00Z`).toISOString() : null;
-    const endsAt = examDate && windowEnd ? new Date(`${examDate}T${windowEnd}:00Z`).toISOString() : null;
-
-    const res = await fetch("/api/admin/exams", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        exam: {
-          companyId: company.id,
-          title: title.trim(),
-          description,
-          durationMinutes: Math.max(1, totalDurationMinutes),
-          maxPoints,
-          passThreshold,
-          startsAt,
-          endsAt,
-          randomizeQuestions,
-          randomizeOptions,
-          showResultsImmediately,
-          kioskMode,
-          blockTabSwitch,
-          maxViolations,
-        },
-        categories: categories.map(({ name, questionQuota }) => ({ name, questionQuota })),
-        questions: questions.map(({ type, prompt, points, categoryName, options, correctOptionIds }) => ({
-          type,
-          prompt,
-          points,
-          categoryName,
-          options: options ?? [],
-          correctOptionIds: correctOptionIds ?? [],
-        })),
-      }),
-    });
-    const data = (await res.json()) as { exam?: CompanyExamRow; error?: string };
-    if (!res.ok || !data.exam) {
-      setStatusMsg(data.error ?? "Failed to create exam");
+    if (!title.trim()) {
+      setStatusMsg({ tone: "danger", text: "Enter an exam title." });
       return;
     }
-    setExams((prev) => [data.exam!, ...prev]);
-    setTitle("");
-    setDescription("");
-    setQuestions([]);
-    setCategories([]);
-    setStatusMsg("Exam created.");
-    setSection("exams");
+    if (publishNow && questions.length === 0) {
+      setStatusMsg({ tone: "danger", text: "Add at least one question before publishing live, or uncheck Publish immediately." });
+      return;
+    }
+    setSaving(true);
+    try {
+      const startsAt = examDate && windowStart ? new Date(`${examDate}T${windowStart}:00Z`).toISOString() : null;
+      const endsAt = examDate && windowEnd ? new Date(`${examDate}T${windowEnd}:00Z`).toISOString() : null;
+      const effectiveMaxPoints = assignedPoints > 0 ? assignedPoints : maxPoints;
+
+      const res = await fetch("/api/admin/exams", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: publishNow ? "live" : "draft",
+          exam: {
+            companyId: company.id,
+            title: title.trim(),
+            description,
+            durationMinutes: Math.max(1, totalDurationMinutes),
+            maxPoints: effectiveMaxPoints,
+            passThreshold: Math.min(passThreshold, effectiveMaxPoints),
+            startsAt,
+            endsAt,
+            randomizeQuestions,
+            randomizeOptions,
+            showResultsImmediately,
+            kioskMode,
+            blockTabSwitch,
+            maxViolations,
+          },
+          categories: categories.map(({ name, questionQuota }) => ({ name, questionQuota })),
+          questions: questions.map(({ type, prompt, points, categoryName, options, correctOptionIds }) => ({
+            type,
+            prompt,
+            points,
+            categoryName,
+            options: options ?? [],
+            correctOptionIds: correctOptionIds ?? [],
+          })),
+        }),
+      });
+      const data = (await res.json()) as { exam?: CompanyExamRow; error?: string };
+      if (!res.ok || !data.exam) {
+        setStatusMsg({ tone: "danger", text: data.error ?? "Failed to create exam" });
+        return;
+      }
+      setExams((prev) => [data.exam!, ...prev]);
+      setTitle("");
+      setDescription("");
+      setQuestions([]);
+      setCategories([]);
+      setStatusMsg({
+        tone: "live",
+        text: data.exam.status === "live" ? "Exam created and published live." : "Exam saved as draft.",
+      });
+      setSection("exams");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleExamStatus(exam: CompanyExamRow) {
+    const nextStatus = exam.status === "live" ? "closed" : "live";
+    setTogglingId(exam.id);
+    setStatusMsg(null);
+    try {
+      const res = await fetch(`/api/admin/exams/${exam.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = (await res.json()) as { exam?: CompanyExamRow; error?: string };
+      if (!res.ok || !data.exam) {
+        setStatusMsg({ tone: "danger", text: data.error ?? "Failed to update status" });
+        return;
+      }
+      setExams((prev) => prev.map((item) => (item.id === exam.id ? data.exam! : item)));
+      setStatusMsg({
+        tone: "live",
+        text: nextStatus === "live" ? `${exam.title} is now live for candidates.` : `${exam.title} closed.`,
+      });
+    } finally {
+      setTogglingId(null);
+    }
   }
 
   const nav = [
@@ -239,6 +300,7 @@ export function CompanyControlPanel({
       roleLabel="Company workspace"
       accentColor={company.accentColor}
       nav={nav}
+      user={currentUser}
       topRight={
         <Link href={`/login/${company.slug}`}>
           <Button variant="secondary" size="sm">
@@ -301,8 +363,14 @@ export function CompanyControlPanel({
         ) : null}
 
         {statusMsg ? (
-          <div className="rounded-2xl border border-status-live/30 bg-status-live-bg px-4 py-3 text-sm font-bold text-status-live">
-            {statusMsg}
+          <div
+            className={`rounded-2xl border px-4 py-3 text-sm font-bold ${
+              statusMsg.tone === "danger"
+                ? "border-status-danger/30 bg-status-danger-bg text-status-danger"
+                : "border-status-live/30 bg-status-live-bg text-status-live"
+            }`}
+          >
+            {statusMsg.text}
           </div>
         ) : null}
 
@@ -315,15 +383,48 @@ export function CompanyControlPanel({
               <span key={`${exam.id}-d`} className="font-mono text-xs">{exam.durationMinutes} min</span>,
               <span key={`${exam.id}-p`} className="font-mono text-xs">{exam.maxPoints} pts</span>,
               <Badge key={`${exam.id}-s`} tone={exam.status === "live" ? "live" : "neutral"}>{exam.status}</Badge>,
-              <Link key={`${exam.id}-o`} href={`/admin/exams/${exam.id}`}>
-                <Button size="sm" variant="dark">Open</Button>
-              </Link>,
+              <div key={`${exam.id}-actions`} className="flex items-center justify-end gap-2">
+                {canManageExams ? (
+                  <Button
+                    size="sm"
+                    variant={exam.status === "live" ? "secondary" : "primary"}
+                    disabled={togglingId === exam.id}
+                    onClick={() => toggleExamStatus(exam)}
+                  >
+                    <Radio className="h-3.5 w-3.5" />
+                    {exam.status === "live" ? "Close" : "Go live"}
+                  </Button>
+                ) : null}
+                <Link href={`/admin/exams/${exam.id}`}>
+                  <Button size="sm" variant="dark">Open</Button>
+                </Link>
+              </div>,
             ])}
           />
         ) : null}
 
           {section === "create" && canManageExams ? (
             <form onSubmit={handleSaveExam} className="page-transition space-y-6">
+              <Panel className="space-y-4">
+                <div className="grid gap-4 lg:grid-cols-12">
+                  <div className="lg:col-span-7">
+                    <Field label="Exam title">
+                      <Input required placeholder="e.g. Electrical Safety Certification" value={title} onChange={(e) => setTitle(e.target.value)} />
+                    </Field>
+                  </div>
+                  <div className="flex flex-wrap items-end justify-between gap-3 lg:col-span-5">
+                    <label className="flex h-11 items-center gap-2.5 rounded-full border border-border bg-surface-subtle px-4 text-xs font-bold text-ink cursor-pointer">
+                      <input type="checkbox" checked={publishNow} onChange={(e) => setPublishNow(e.target.checked)} />
+                      Publish immediately (Live)
+                    </label>
+                    <Button type="submit" variant="primary" disabled={saving}>
+                      <CheckCircle2 className="h-4 w-4" />
+                      {saving ? "Saving..." : "Save exam"}
+                    </Button>
+                  </div>
+                </div>
+              </Panel>
+
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <Tabs
                   active={builderTab}
@@ -334,10 +435,6 @@ export function CompanyControlPanel({
                     { id: "settings", label: "Settings & Anti-Cheat" },
                   ]}
                 />
-                <Button type="submit" variant="primary" disabled={!validation.valid || !title.trim()}>
-                  <CheckCircle2 className="h-4 w-4" />
-                  Save exam
-                </Button>
               </div>
 
               {builderTab === "questions" ? (
@@ -541,9 +638,6 @@ export function CompanyControlPanel({
                   <div className="space-y-6 lg:col-span-7">
                     <Panel className="space-y-4">
                       <h2 className="text-lg font-bold tracking-tight text-ink">General details</h2>
-                      <Field label="Exam title">
-                        <Input required placeholder="Exam title" value={title} onChange={(e) => setTitle(e.target.value)} />
-                      </Field>
                       <Field label="Description">
                         <Textarea placeholder="Candidate instructions..." value={description} onChange={(e) => setDescription(e.target.value)} />
                       </Field>

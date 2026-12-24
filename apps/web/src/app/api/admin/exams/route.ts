@@ -25,12 +25,15 @@ export async function POST(request: Request) {
     const principal = await requireWebAccess({ roles: ["superadmin", "system_admin"] });
     const raw = (await request.json()) as {
       exam?: unknown;
+      status?: string;
       categories?: Array<{ name: string; questionQuota?: number; quotaPoints?: number }>;
       questions?: unknown[];
     };
 
     const parsedExam = createExamSchema.safeParse(raw.exam);
     if (!parsedExam.success) return badRequest(parsedExam.error.issues[0]?.message ?? "Invalid exam data");
+
+    const initialStatus = raw.status === "live" ? "live" : "draft";
 
     const db = getDb();
     const [createdExam] = await db
@@ -39,6 +42,7 @@ export async function POST(request: Request) {
         companyId: parsedExam.data.companyId,
         title: parsedExam.data.title,
         description: parsedExam.data.description,
+        status: initialStatus,
         durationMinutes: parsedExam.data.durationMinutes,
         maxPoints: parsedExam.data.maxPoints,
         passThreshold: parsedExam.data.passThreshold,

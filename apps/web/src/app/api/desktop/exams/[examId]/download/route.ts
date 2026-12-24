@@ -18,8 +18,11 @@ export async function GET(request: Request, context: { params: Promise<{ examId:
       .where(and(eq(exams.id, examId), eq(exams.companyId, principal.tenantId), isNull(exams.deletedAt)))
       .limit(1);
     if (!exam) return Response.json({ error: "Exam not found" }, { status: 404 });
+    if (exam.status !== "live") {
+      return Response.json({ error: "Exam is not currently live" }, { status: 403 });
+    }
 
-    const [session] = await db
+    let [session] = await db
       .select()
       .from(examSessions)
       .where(
@@ -31,20 +34,33 @@ export async function GET(request: Request, context: { params: Promise<{ examId:
       )
       .limit(1);
 
-    if (!session) return Response.json({ error: "Exam not assigned" }, { status: 403 });
-    if (session.status === "submitted" || session.status === "expired") {
+    if (session && (session.status === "submitted" || session.status === "expired")) {
       return Response.json({ error: "Retakes are not permitted" }, { status: 409 });
     }
 
-    let startedAt = session.startedAt;
-    let endsAt = session.endsAt;
-    if (session.status === "not_started") {
-      startedAt = new Date();
-      endsAt = new Date(startedAt.getTime() + (exam.durationMinutes + session.extraMinutes) * 60_000);
-      await db
+    const now = new Date();
+    if (!session) {
+      const endsAt = new Date(now.getTime() + exam.durationMinutes * 60_000);
+      const [created] = await db
+        .insert(examSessions)
+        .values({
+          examId: exam.id,
+          candidateId: principal.userId,
+          companyId: principal.tenantId,
+          status: "in_progress",
+          startedAt: now,
+          endsAt,
+        })
+        .returning();
+      session = created;
+    } else if (session.status === "not_started") {
+      const endsAt = new Date(now.getTime() + (exam.durationMinutes + session.extraMinutes) * 60_000);
+      const [updated] = await db
         .update(examSessions)
-        .set({ status: "in_progress", startedAt, endsAt })
-        .where(eq(examSessions.id, session.id));
+        .set({ status: "in_progress", startedAt: now, endsAt })
+        .where(eq(examSessions.id, session.id))
+        .returning();
+      session = updated;
     }
 
     const questionRows = await db
@@ -63,8 +79,8 @@ export async function GET(request: Request, context: { params: Promise<{ examId:
     return Response.json({
       sessionId: session.id,
       syncVersion: session.syncVersion,
-      startedAt,
-      endsAt,
+      startedAt: session.startedAt,
+      endsAt: session.endsAt,
       exam: {
         id: exam.id,
         title: exam.title,

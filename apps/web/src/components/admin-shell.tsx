@@ -64,6 +64,7 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [activeSection, setActiveSection] = useState<PortalSection>(section);
+  const [currentUser, setCurrentUser] = useState<{ fullName: string; email: string } | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -73,11 +74,12 @@ export function AdminShell({
           router.replace("/login");
           return null;
         }
-        return res.json() as Promise<{ user?: { role: Role } }>;
+        return res.json() as Promise<{ user?: { role: Role; fullName: string; email: string } }>;
       })
       .then((data) => {
-        if (mounted && data?.user?.role) {
-          setActiveSection(roleToSection(data.user.role));
+        if (mounted && data?.user) {
+          if (data.user.role) setActiveSection(roleToSection(data.user.role));
+          setCurrentUser({ fullName: data.user.fullName, email: data.user.email });
         }
       })
       .catch(() => {});
@@ -103,6 +105,7 @@ export function AdminShell({
       roleLabel={labels[activeSection]}
       accentColor={accentColor}
       nav={nav}
+      user={currentUser}
       topRight={
         <Badge tone={activeSection === "super" ? "accent" : "dark"}>{labels[activeSection]}</Badge>
       }

@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import { getDb } from "@/server/db";
 import { exams, examSessions } from "@/server/db/schema";
 import { requireDesktopAccess } from "@/server/auth";
@@ -27,17 +27,26 @@ export async function GET(request: Request) {
         showResultsImmediately: exams.showResultsImmediately,
         kioskMode: exams.kioskMode,
       })
-      .from(examSessions)
-      .innerJoin(exams, eq(examSessions.examId, exams.id))
+      .from(exams)
+      .leftJoin(
+        examSessions,
+        and(eq(examSessions.examId, exams.id), eq(examSessions.candidateId, principal.userId)),
+      )
       .where(
         and(
-          eq(examSessions.candidateId, principal.userId),
-          eq(examSessions.companyId, principal.tenantId),
+          eq(exams.companyId, principal.tenantId),
           isNull(exams.deletedAt),
+          ne(exams.status, "draft"),
         ),
       );
 
-    return Response.json({ exams: rows });
+    return Response.json({
+      exams: rows.map((row) => ({
+        ...row,
+        sessionId: row.sessionId ?? "",
+        sessionStatus: row.sessionStatus ?? "not_started",
+      })),
+    });
   } catch (error) {
     return errorResponse(error);
   }
