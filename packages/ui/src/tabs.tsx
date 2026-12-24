@@ -22,10 +22,11 @@ export function Tabs({
 }) {
   return (
     <div className="space-y-6">
-      <div
-        className="inline-flex flex-wrap items-center gap-1 rounded-full border border-border/70 bg-surface p-1.5 shadow-[var(--shadow-card)]"
-        role="tablist"
-      >
+      <div className="max-w-full overflow-x-auto">
+        <div
+          className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-surface p-1.5 shadow-[var(--shadow-card)]"
+          role="tablist"
+        >
         {items.map((item) => {
           const selected = item.id === active;
           return (
@@ -54,6 +55,7 @@ export function Tabs({
             </button>
           );
         })}
+        </div>
       </div>
       {children}
     </div>

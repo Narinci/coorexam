@@ -144,16 +144,19 @@ export function SegmentedProgress({
         {rightLabel ? <span className="text-xs font-bold text-ink-muted">{rightLabel}</span> : null}
       </div>
 
-      <div className="mt-5 grid grid-cols-3 gap-4">
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
         {segments.map((seg) => (
-          <div key={seg.label} className="space-y-3 border-l border-border pl-3 first:border-l-0 first:pl-0">
+          <div
+            key={seg.label}
+            className="min-w-0 space-y-3 border-t border-border pt-3 first:border-t-0 first:pt-0 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0 sm:first:border-l-0 sm:first:pl-0"
+          >
             <div>
               <div className="text-xs font-medium text-ink-muted">{seg.label}</div>
               <div className="mt-1 font-mono text-2xl font-bold tracking-tight text-ink tabular-nums">{seg.value}</div>
             </div>
-            <div className="flex items-end gap-1">
+            <div className="flex items-end gap-1 overflow-hidden">
               {Array.from({ length: seg.bars }).map((_, i) => (
-                <span key={i} className={cn("h-7 w-0.5 rounded-full", barColors[seg.tone])} />
+                <span key={i} className={cn("h-7 w-0.5 shrink-0 rounded-full", barColors[seg.tone])} />
               ))}
             </div>
           </div>
