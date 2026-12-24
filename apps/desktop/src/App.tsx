@@ -368,8 +368,8 @@ export function App() {
     const currentValue = draft.answers[question.id];
     return (
       <div key="runner" className="page-transition flex min-h-screen flex-col bg-canvas">
-        <header className="flex items-center justify-between border-b border-border bg-surface px-6 py-3.5">
-          <div className="flex items-center gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-base font-bold tracking-tight text-ink">{activeExam.title}</span>
             <Badge tone={online ? "live" : "warn"}>
               {online ? "Online — Synced" : "Offline — Saved locally"}
@@ -402,8 +402,8 @@ export function App() {
           </div>
         ) : null}
 
-        <div className="flex flex-1 gap-6 p-6">
-          <main className="flex-1">
+        <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6 lg:flex-row">
+          <main className="min-w-0 flex-1">
             <Panel className="mx-auto max-w-3xl space-y-6">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <span className="font-mono text-xs font-bold text-ink-muted">
@@ -455,7 +455,7 @@ export function App() {
             </Panel>
           </main>
 
-          <aside className="w-64 shrink-0">
+          <aside className="w-full shrink-0 lg:w-64">
             <Panel className="space-y-3">
               <div className="text-xs font-bold text-ink-muted">Questions</div>
               <div className="grid grid-cols-5 gap-2">
