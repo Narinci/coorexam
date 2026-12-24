@@ -178,3 +178,16 @@ export const auditLogs = sqliteTable("audit_logs", {
   entryHash: text("entry_hash").notNull().unique(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).$defaultFn(utcNow).notNull(),
 });
+
+export const blockedTargets = sqliteTable(
+  "blocked_targets",
+  {
+    id: uuidColumn("id"),
+    type: text("type").$type<"ip" | "email">().notNull(),
+    value: text("value").notNull(),
+    reason: text("reason").notNull().default("Blocked by administrator"),
+    blockedBy: text("blocked_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).$defaultFn(utcNow).notNull(),
+  },
+  (table) => [uniqueIndex("blocked_targets_type_value_idx").on(table.type, table.value)],
+);

@@ -5,6 +5,7 @@ import { getDb } from "@/server/db";
 import { organizations, users } from "@/server/db/schema";
 import { getDesktopTokens } from "@/server/auth";
 import { recordAuditLog } from "@/server/audit";
+import { isRequestBlocked } from "@/server/blocklist";
 import { badRequest, errorResponse } from "@/server/http";
 
 export async function POST(request: Request) {
@@ -12,11 +13,25 @@ export async function POST(request: Request) {
     const parsed = loginSchema.safeParse(await request.json());
     if (!parsed.success) return badRequest("Invalid credentials payload");
 
+    const email = parsed.data.email.trim().toLowerCase();
+    if (await isRequestBlocked(request, email)) {
+      await recordAuditLog({
+        request,
+        actorEmail: email,
+        actorRole: "blocked",
+        severity: "critical",
+        action: "desktop.blocked_attempt",
+        targetType: "login",
+        targetId: email,
+      });
+      return Response.json({ error: "Access blocked" }, { status: 403 });
+    }
+
     const db = getDb();
     const [user] = await db
       .select()
       .from(users)
-      .where(eq(users.email, parsed.data.email.toLowerCase()))
+      .where(eq(users.email, email))
       .limit(1);
 
     if (!user || user.role !== "candidate" || !user.companyId) {
