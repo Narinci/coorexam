@@ -44,7 +44,7 @@ export function LoginForm({ organizationSlug }: { organizationSlug?: string }) {
     <div className="flex min-h-screen items-center justify-center bg-canvas p-4 lg:p-8">
       <div className="grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-border/70 bg-surface shadow-[var(--shadow-card)] lg:grid-cols-12">
         <section className="flex flex-col justify-between bg-surface-subtle p-8 lg:col-span-5 lg:p-10">
-          <BrandMark logoSrc="/narinci-logo.png" title={organizationSlug ?? "Coorexam"} subtitle="by Narinci" />
+          <BrandMark logoSrc="/narinci-logo.png" title={organizationSlug ?? "Coorexam"} />
           <div className="my-12 space-y-4">
             <h1 className="text-4xl font-bold leading-[1.06] tracking-[-0.04em] text-ink">
               {organizationSlug ? `Sign in to ${organizationSlug}` : "Coorexam"}
@@ -53,7 +53,7 @@ export function LoginForm({ organizationSlug }: { organizationSlug?: string }) {
               Cooperative examination and assessment platform.
             </p>
           </div>
-          <div className="text-xs font-bold text-ink-muted">Coorexam by Narinci</div>
+          <div />
         </section>
 
         <section className="flex items-center justify-center bg-surface p-8 lg:col-span-7 lg:p-12">

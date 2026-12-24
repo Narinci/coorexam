@@ -8,7 +8,7 @@ async function OrgLoginContent({ params }: { params: Promise<{ slug: string }> }
 
 export default function Page({ params }: { params: Promise<{ slug: string }> }) {
   return (
-    <Suspense>
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-canvas text-sm font-bold text-ink-muted">Loading...</div>}>
       <OrgLoginContent params={params} />
     </Suspense>
   );

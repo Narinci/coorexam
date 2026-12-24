@@ -8,7 +8,7 @@ async function WorkspaceContent({ params }: { params: Promise<{ examId: string }
 
 export default function Page({ params }: { params: Promise<{ examId: string }> }) {
   return (
-    <Suspense>
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-canvas text-sm font-bold text-ink-muted">Loading...</div>}>
       <WorkspaceContent params={params} />
     </Suspense>
   );
