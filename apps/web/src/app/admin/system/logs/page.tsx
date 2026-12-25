@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Ban, Lock, Plus, ShieldOff } from "lucide-react";
 import type { AuditSeverity } from "@coreexam/shared";
-import { Badge, Button, DataTable, Field, Input, Modal, PageHeader, Select, StatStrip, Tabs } from "@coreexam/ui";
+import { Badge, Button, DataTable, Field, Input, Modal, PageHeader, Select, Tabs } from "@coreexam/ui";
 import { setCachedValue, useCachedFetch } from "@/lib/client-cache";
 
 interface AuditEntry {
@@ -141,14 +141,29 @@ export default function SecurityLogsPage() {
         </div>
       ) : null}
 
-      <StatStrip
-        items={[
-          { label: "Total events", value: logs.length },
-          { label: "Critical", value: logs.filter((l) => l.severity === "critical").length },
-          { label: "Blocked rules", value: rules.length },
-          { label: "Unique IPs", value: new Set(logs.map((l) => l.ipAddress)).size },
-        ]}
-      />
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-border/80 bg-surface px-5 py-3 text-xs">
+        <div className="flex items-center gap-2">
+          <span className="text-ink-muted">Events</span>
+          <span className="font-mono font-bold text-ink">{logs.length}</span>
+        </div>
+        <div className="h-3.5 w-px bg-border" />
+        <div className="flex items-center gap-2">
+          <span className="text-ink-muted">Critical</span>
+          <span className="font-mono font-bold text-status-danger">
+            {logs.filter((l) => l.severity === "critical").length}
+          </span>
+        </div>
+        <div className="h-3.5 w-px bg-border" />
+        <div className="flex items-center gap-2">
+          <span className="text-ink-muted">Blocked rules</span>
+          <span className="font-mono font-bold text-ink">{rules.length}</span>
+        </div>
+        <div className="h-3.5 w-px bg-border" />
+        <div className="flex items-center gap-2">
+          <span className="text-ink-muted">Unique IPs</span>
+          <span className="font-mono font-bold text-ink">{new Set(logs.map((l) => l.ipAddress)).size}</span>
+        </div>
+      </div>
 
       <Tabs
         active={tab}

@@ -2,18 +2,8 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { Building2, Plus } from "lucide-react";
-import {
-  Button,
-  DataTable,
-  Field,
-  Input,
-  LollipopChart,
-  Modal,
-  PageHeader,
-  SegmentedProgress,
-  StatStrip,
-} from "@coreexam/ui";
+import { ArrowUpRight, ExternalLink, Plus } from "lucide-react";
+import { Button, Field, Input, Modal, PageHeader } from "@coreexam/ui";
 import { setCachedValue, useCachedFetch } from "@/lib/client-cache";
 
 interface CompanyRow {
@@ -22,13 +12,6 @@ interface CompanyRow {
   slug: string;
   accentColor: string;
 }
-
-const seasonalSessions = [
-  { label: "Spring", shortLabel: "Spring", value: 0, displayValue: "0" },
-  { label: "Summer", shortLabel: "Summer", value: 0, displayValue: "0" },
-  { label: "Autumn", shortLabel: "Autumn", value: 0, displayValue: "0" },
-  { label: "Winter", shortLabel: "Winter", value: 0, displayValue: "0" },
-];
 
 export default function SuperAdminPage() {
   const { data: companiesData, setData: setCompaniesData } = useCachedFetch<{ companies: CompanyRow[] }>(
@@ -67,6 +50,7 @@ export default function SuperAdminPage() {
     <>
       <PageHeader
         title="Companies"
+        description={`${orgs.length} ${orgs.length === 1 ? "organization" : "organizations"} on Coorexam`}
         actions={
           <Button variant="primary" onClick={() => setOpen(true)}>
             <Plus className="h-4 w-4" />
@@ -75,57 +59,70 @@ export default function SuperAdminPage() {
         }
       />
 
-      <StatStrip
-        items={[
-          { label: "Companies", value: orgs.length },
-          { label: "Candidates", value: 0 },
-          { label: "Exams", value: 0 },
-          { label: "Managers", value: 0 },
-        ]}
-      />
-
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <LollipopChart
-            title="Sessions"
-            subtitle="Completed exams by season"
-            headline="0"
-            headlineNote="This year"
-            icon={<Building2 className="h-5 w-5" />}
-            points={seasonalSessions}
-          />
+      {orgs.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border-strong bg-surface px-6 py-16 text-center">
+          <h2 className="text-lg font-bold tracking-[-0.02em] text-ink">No companies yet</h2>
+          <p className="mt-1 max-w-sm text-sm text-ink-muted">
+            Create your first organization to manage its exams, candidates, and branded login page.
+          </p>
+          <Button variant="primary" className="mt-5" onClick={() => setOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Create company
+          </Button>
         </div>
-        <div className="lg:col-span-5">
-          <SegmentedProgress
-            title="Platform"
-            segments={[
-              { label: "Companies", value: orgs.length, bars: 6, tone: "muted" },
-              { label: "Exams", value: 0, bars: 4, tone: "accent" },
-              { label: "Active", value: 0, bars: 2, tone: "dark" },
-            ]}
-          />
-        </div>
-      </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {orgs.map((org) => (
+            <div
+              key={org.id}
+              className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-border/80 bg-surface p-6 transition-colors hover:border-border-strong"
+            >
+              <div
+                className="absolute inset-x-0 top-0 h-1.5"
+                style={{ backgroundColor: org.accentColor }}
+              />
+              <div className="space-y-4 pt-1">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-extrabold text-white"
+                      style={{ backgroundColor: org.accentColor }}
+                    >
+                      {org.name.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <Link
+                        href={`/admin/super/companies/${org.slug}`}
+                        className="block truncate text-lg font-bold tracking-[-0.02em] text-ink hover:text-accent"
+                      >
+                        {org.name}
+                      </Link>
+                      <span className="block truncate font-mono text-xs text-ink-muted">/{org.slug}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-      <DataTable
-        headers={["Company", "Login URL", "Color", ""]}
-        empty="No companies yet."
-        rows={orgs.map((org) => [
-          <Link key={`${org.id}-n`} href={`/admin/super/companies/${org.slug}`} className="hover:text-accent">
-            {org.name}
-          </Link>,
-          <Link key={org.id} href={`/login/${org.slug}`} className="font-mono text-xs text-accent hover:underline">
-            /login/{org.slug}
-          </Link>,
-          <span key={`${org.id}-col`} className="inline-flex items-center gap-2 font-mono text-xs text-ink-muted">
-            <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: org.accentColor }} />
-            {org.accentColor}
-          </span>,
-          <Link key={`${org.id}-o`} href={`/admin/super/companies/${org.slug}`}>
-            <Button size="sm" variant="dark">Open</Button>
-          </Link>,
-        ])}
-      />
+              <div className="mt-6 flex items-center justify-between border-t border-border pt-4">
+                <Link
+                  href={`/login/${org.slug}`}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-ink"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Login page
+                </Link>
+                <Link
+                  href={`/admin/super/companies/${org.slug}`}
+                  className="inline-flex items-center gap-1 rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-ink/85"
+                >
+                  Open workspace
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <Modal open={open} title="Create company" onClose={() => setOpen(false)}>
         <form onSubmit={handleCreate} className="space-y-4">
@@ -143,7 +140,7 @@ export default function SuperAdminPage() {
           <Field label="Login slug">
             <Input required placeholder="acme-corp" value={slug} onChange={(e) => setSlug(e.target.value)} />
           </Field>
-          <Field label="Accent color">
+          <Field label="Brand color">
             <div className="flex items-center gap-3">
               <input type="color" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} className="h-10 w-14 cursor-pointer rounded-xl border border-border" />
               <Input value={accentColor} onChange={(e) => setAccentColor(e.target.value)} />
@@ -152,7 +149,7 @@ export default function SuperAdminPage() {
           {error ? <div className="text-xs font-bold text-status-danger">{error}</div> : null}
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="primary">Create</Button>
+            <Button type="submit" variant="primary">Create company</Button>
           </div>
         </form>
       </Modal>

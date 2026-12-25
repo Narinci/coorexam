@@ -404,14 +404,31 @@ export function CompanyControlPanel({
         />
 
         {section === "exams" ? (
-          <StatStrip
-            items={[
-              { label: "Exams", value: exams.length },
-              { label: "Live", value: exams.filter((e) => e.status === "live").length },
-              { label: "Drafts", value: exams.filter((e) => e.status === "draft").length },
-              { label: "Closed", value: exams.filter((e) => e.status === "closed").length },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-border/80 bg-surface px-5 py-3 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: company.accentColor }} />
+              <span className="font-bold text-ink">{exams.length} exams</span>
+            </div>
+            <div className="h-3.5 w-px bg-border" />
+            <div className="flex items-center gap-1.5">
+              <span className="text-ink-muted">Live</span>
+              <span className="font-mono font-bold text-status-live">
+                {exams.filter((e) => e.status === "live").length}
+              </span>
+            </div>
+            <div className="h-3.5 w-px bg-border" />
+            <div className="flex items-center gap-1.5">
+              <span className="text-ink-muted">Drafts</span>
+              <span className="font-mono font-bold text-ink">
+                {exams.filter((e) => e.status === "draft").length}
+              </span>
+            </div>
+            <div className="h-3.5 w-px bg-border" />
+            <div className="flex items-center gap-1.5">
+              <span className="text-ink-muted">Submitted</span>
+              <span className="font-mono font-bold text-ink">{stats.submittedCount}</span>
+            </div>
+          </div>
         ) : null}
 
         {statusMsg ? (
