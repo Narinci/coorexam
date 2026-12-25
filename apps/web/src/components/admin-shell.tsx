@@ -65,12 +65,6 @@ function roleToSection(role: Role): PortalSection {
   return "company";
 }
 
-function sectionFromPath(pathname: string): PortalSection {
-  if (pathname.startsWith("/admin/company")) return "company";
-  if (pathname.startsWith("/admin/system")) return "system";
-  return "super";
-}
-
 export function AdminShell({
   section,
   brandTitle,
@@ -85,7 +79,9 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<AdminUser | null>(null);
-  const [activeSection, setActiveSection] = useState<PortalSection>(() => section ?? sectionFromPath(pathname));
+  const activeSection: PortalSection | null = currentUser
+    ? roleToSection(currentUser.role)
+    : (section ?? null);
 
   useEffect(() => {
     let mounted = true;
@@ -100,7 +96,6 @@ export function AdminShell({
       .then((data) => {
         if (mounted && data?.user) {
           setCurrentUser(data.user);
-          setActiveSection(roleToSection(data.user.role));
         }
       })
       .catch(() => {});
@@ -113,10 +108,12 @@ export function AdminShell({
     return <AdminUserContext.Provider value={currentUser}>{children}</AdminUserContext.Provider>;
   }
 
-  const nav: NavLinkItem[] = navBySection[activeSection].map((item) => ({
-    ...item,
-    active: pathname === item.href,
-  }));
+  const nav: NavLinkItem[] = activeSection
+    ? navBySection[activeSection].map((item) => ({
+        ...item,
+        active: pathname === item.href,
+      }))
+    : [];
 
   async function signOut() {
     clearClientCache();
@@ -129,12 +126,14 @@ export function AdminShell({
       <AppShell
         logoSrc="/narinci-logo.png"
         brandTitle={brandTitle ?? "Coorexam"}
-        roleLabel={labels[activeSection]}
+        roleLabel={activeSection ? labels[activeSection] : ""}
         accentColor={accentColor}
         nav={nav}
         user={currentUser ? { fullName: currentUser.fullName, email: currentUser.email } : null}
         topRight={
-          <Badge tone={activeSection === "super" ? "accent" : "dark"}>{labels[activeSection]}</Badge>
+          activeSection ? (
+            <Badge tone={activeSection === "super" ? "accent" : "dark"}>{labels[activeSection]}</Badge>
+          ) : undefined
         }
         renderLink={(item, className) => (
           <Link href={item.href} prefetch className={className}>
