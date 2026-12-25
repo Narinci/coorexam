@@ -218,6 +218,7 @@ export function App() {
         body: JSON.stringify({ syncVersion: draft.syncVersion + 1, answers: toAnswerList(draft) }),
       });
       setResult(res.result);
+      await fetchExams(accessToken).catch(() => {});
     } catch {
       setDraft(markPendingSubmit(draft));
       setResult(null);
@@ -234,8 +235,8 @@ export function App() {
         description="Take assigned exams with offline-first local saving and automatic sync."
         emailLabel="Email"
         emailPlaceholder="candidate@company.com"
-        passwordLabel="Access code or password"
-        passwordPlaceholder="ABCD-EFGH"
+        passwordLabel="Password"
+        passwordPlaceholder="Enter your password"
         submitting={submitting}
         error={loginError}
         statusBadge={!online ? <Badge tone="warn">Offline</Badge> : undefined}
