@@ -31,6 +31,7 @@ import {
   type QuestionType,
 } from "@coreexam/shared";
 import { AppShell, Badge, Button, DataTable, Field, Input, PageHeader, Panel, Select, StatStrip, Tabs, Textarea } from "@coreexam/ui";
+import { useAdminUser } from "./admin-shell";
 import { CompanyCandidatesPanel } from "./company-candidates";
 import { downloadJson, downloadTextFile } from "@/lib/download";
 
@@ -108,7 +109,8 @@ export function CompanyControlPanel({
     averageScorePct: 0,
     totalViolations: 0,
   });
-  const [currentUser, setCurrentUser] = useState<{ fullName: string; email: string } | null>(null);
+  const adminUser = useAdminUser();
+  const currentUser = adminUser ? { fullName: adminUser.fullName, email: adminUser.email } : null;
 
   const questionFileRef = useRef<HTMLInputElement>(null);
   const [builderTab, setBuilderTab] = useState("questions");
@@ -150,14 +152,6 @@ export function CompanyControlPanel({
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/me")
-      .then((res) => (res.ok ? (res.json() as Promise<{ user?: { fullName: string; email: string } }>) : null))
-      .then((data) => {
-        if (active && data?.user) {
-          setCurrentUser({ fullName: data.user.fullName, email: data.user.email });
-        }
-      })
-      .catch(() => {});
     fetch(`/api/admin/company-overview?companySlug=${encodeURIComponent(company.slug)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then(

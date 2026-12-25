@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FilePlus2 } from "lucide-react";
 import { Badge, Button, DataTable, PageHeader, Select } from "@coreexam/ui";
-import { AdminShell } from "@/components/admin-shell";
 
 interface ExamRow {
   id: string;
@@ -45,7 +44,7 @@ export default function AdminExamsPage() {
   const filtered = companyFilter === "all" ? exams : exams.filter((e) => e.companyId === companyFilter);
 
   return (
-    <AdminShell section="super">
+    <>
       <PageHeader
         title="Exams"
         actions={
@@ -85,6 +84,6 @@ export default function AdminExamsPage() {
           </Link>,
         ])}
       />
-    </AdminShell>
+    </>
   );
 }

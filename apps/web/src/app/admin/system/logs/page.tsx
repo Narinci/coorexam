@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Ban, Lock, Plus, ShieldOff } from "lucide-react";
 import type { AuditSeverity } from "@coreexam/shared";
 import { Badge, Button, DataTable, Field, Input, Modal, PageHeader, Select, StatStrip, Tabs } from "@coreexam/ui";
-import { AdminShell } from "@/components/admin-shell";
+import { setCachedValue, useCachedFetch } from "@/lib/client-cache";
 
 interface AuditEntry {
   id: string;
@@ -45,8 +45,17 @@ function formatIp(ip: string, country: string | null): string {
 
 export default function SecurityLogsPage() {
   const [tab, setTab] = useState("events");
-  const [logs, setLogs] = useState<AuditEntry[]>([]);
-  const [rules, setRules] = useState<BlockRule[]>([]);
+  const { data: logsData, refresh: refreshLogs } = useCachedFetch<{ logs: AuditEntry[] }>(
+    "/api/admin/audit-logs",
+    { logs: [] },
+  );
+  const {
+    data: rulesData,
+    setData: setRulesData,
+    refresh: refreshRules,
+  } = useCachedFetch<{ rules: BlockRule[] }>("/api/admin/blocklist", { rules: [] });
+  const logs = logsData.logs;
+  const rules = rulesData.rules;
   const [roleFilter, setRoleFilter] = useState("all");
   const [severityFilter, setSeverityFilter] = useState("all");
   const [query, setQuery] = useState("");
@@ -58,39 +67,8 @@ export default function SecurityLogsPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   async function refreshAll() {
-    const [logsRes, rulesRes] = await Promise.all([
-      fetch("/api/admin/audit-logs"),
-      fetch("/api/admin/blocklist"),
-    ]);
-    if (logsRes.ok) {
-      const data = (await logsRes.json()) as { logs?: AuditEntry[] };
-      if (Array.isArray(data.logs)) setLogs(data.logs);
-    }
-    if (rulesRes.ok) {
-      const data = (await rulesRes.json()) as { rules?: BlockRule[] };
-      if (Array.isArray(data.rules)) setRules(data.rules);
-    }
+    await Promise.all([refreshLogs(), refreshRules()]);
   }
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([fetch("/api/admin/audit-logs"), fetch("/api/admin/blocklist")])
-      .then(async ([logsRes, rulesRes]) => {
-        if (!active) return;
-        if (logsRes.ok) {
-          const data = (await logsRes.json()) as { logs?: AuditEntry[] };
-          if (active && Array.isArray(data.logs)) setLogs(data.logs);
-        }
-        if (rulesRes.ok) {
-          const data = (await rulesRes.json()) as { rules?: BlockRule[] };
-          if (active && Array.isArray(data.rules)) setRules(data.rules);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function blockTarget(type: "ip" | "email", rawValue: string, reason = "Blocked from security logs") {
     const value = rawValue === "::1" || rawValue === "::ffff:127.0.0.1" ? "127.0.0.1" : rawValue;
@@ -108,7 +86,9 @@ export default function SecurityLogsPage() {
   async function unblockTarget(id: string) {
     const res = await fetch(`/api/admin/blocklist?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     if (res.ok) {
-      setRules((prev) => prev.filter((r) => r.id !== id));
+      const next = { rules: rules.filter((r) => r.id !== id) };
+      setCachedValue("/api/admin/blocklist", next);
+      setRulesData(next);
     }
   }
 
@@ -138,7 +118,7 @@ export default function SecurityLogsPage() {
   });
 
   return (
-    <AdminShell section="super">
+    <>
       <PageHeader
         title="Security logs"
         actions={
@@ -341,6 +321,6 @@ export default function SecurityLogsPage() {
           </div>
         </form>
       </Modal>
-    </AdminShell>
+    </>
   );
 }

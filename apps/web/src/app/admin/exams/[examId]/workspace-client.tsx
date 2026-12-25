@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Download, Radio, Trash2 } from "lucide-react";
 import { resultsToCsv, type ResultExportRow } from "@coreexam/shared";
 import { Badge, Button, DataTable, Field, Input, Modal, PageHeader, Panel, Select, Tabs } from "@coreexam/ui";
-import { AdminShell } from "@/components/admin-shell";
 import { downloadJson, downloadTextFile } from "@/lib/download";
 
 interface ExamDetail {
@@ -158,7 +157,7 @@ export default function ExamWorkspaceClient({ examId }: { examId: string }) {
   }
 
   return (
-    <AdminShell section="company">
+    <>
       <PageHeader
         title={exam ? exam.title : loading ? "Loading exam..." : "Exam not found"}
         actions={
@@ -327,6 +326,6 @@ export default function ExamWorkspaceClient({ examId }: { examId: string }) {
           </div>
         </div>
       </Modal>
-    </AdminShell>
+    </>
   );
 }

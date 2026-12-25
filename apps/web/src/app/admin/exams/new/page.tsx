@@ -10,7 +10,6 @@ import {
   type QuestionType,
 } from "@coreexam/shared";
 import { Badge, Button, Field, Input, PageHeader, Panel, Select, Tabs, Textarea } from "@coreexam/ui";
-import { AdminShell } from "@/components/admin-shell";
 import { downloadJson } from "@/lib/download";
 
 interface DraftCategory {
@@ -205,8 +204,7 @@ export default function CreateExamPage() {
   }
 
   return (
-    <AdminShell section="super">
-      <form onSubmit={handleSave} className="space-y-6">
+    <form onSubmit={handleSave} className="space-y-6">
         <PageHeader
           title="Create exam"
           actions={
@@ -510,6 +508,5 @@ export default function CreateExamPage() {
           ) : null}
         </Tabs>
       </form>
-    </AdminShell>
   );
 }

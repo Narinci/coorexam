@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Building2, Plus } from "lucide-react";
 import {
   Button,
@@ -14,7 +14,7 @@ import {
   SegmentedProgress,
   StatStrip,
 } from "@coreexam/ui";
-import { AdminShell } from "@/components/admin-shell";
+import { setCachedValue, useCachedFetch } from "@/lib/client-cache";
 
 interface CompanyRow {
   id: string;
@@ -31,21 +31,16 @@ const seasonalSessions = [
 ];
 
 export default function SuperAdminPage() {
-  const [orgs, setOrgs] = useState<CompanyRow[]>([]);
+  const { data: companiesData, setData: setCompaniesData } = useCachedFetch<{ companies: CompanyRow[] }>(
+    "/api/admin/companies",
+    { companies: [] },
+  );
+  const orgs = companiesData.companies;
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [accentColor, setAccentColor] = useState("#f05a1a");
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/admin/companies")
-      .then((res) => (res.ok ? res.json() : { companies: [] }))
-      .then((data: { companies?: CompanyRow[] }) => {
-        if (Array.isArray(data.companies)) setOrgs(data.companies);
-      })
-      .catch(() => {});
-  }, []);
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
@@ -60,14 +55,16 @@ export default function SuperAdminPage() {
       setError(data.error ?? "Failed to create company");
       return;
     }
-    setOrgs((prev) => [data.company!, ...prev]);
+    const next = { companies: [data.company, ...orgs] };
+    setCachedValue("/api/admin/companies", next);
+    setCompaniesData(next);
     setName("");
     setSlug("");
     setOpen(false);
   }
 
   return (
-    <AdminShell section="super">
+    <>
       <PageHeader
         title="Companies"
         actions={
@@ -159,6 +156,6 @@ export default function SuperAdminPage() {
           </div>
         </form>
       </Modal>
-    </AdminShell>
+    </>
   );
 }

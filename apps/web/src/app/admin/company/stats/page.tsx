@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import type { CategoryAnalytics } from "@coreexam/shared";
 import { Badge, DataTable, LollipopChart, PageHeader, SegmentedProgress, StatStrip } from "@coreexam/ui";
-import { AdminShell } from "@/components/admin-shell";
+import { useCachedFetch } from "@/lib/client-cache";
 
 interface OverviewResponse {
   stats: {
@@ -29,20 +28,7 @@ interface OverviewResponse {
 }
 
 export default function CompanyStatsPage() {
-  const [data, setData] = useState<OverviewResponse | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/admin/company-overview")
-      .then((res) => (res.ok ? (res.json() as Promise<OverviewResponse>) : null))
-      .then((overview) => {
-        if (active && overview) setData(overview);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data } = useCachedFetch<OverviewResponse | null>("/api/admin/company-overview", null);
 
   const stats = data?.stats ?? {
     submittedCount: 0,
@@ -62,7 +48,7 @@ export default function CompanyStatsPage() {
   ];
 
   return (
-    <AdminShell section="company">
+    <>
       <PageHeader title="Statistics" />
 
       <StatStrip
@@ -127,6 +113,6 @@ export default function CompanyStatsPage() {
           <span key={`${c.categoryId}-p`} className="font-mono text-xs font-bold">{c.accuracyPercent}%</span>,
         ])}
       />
-    </AdminShell>
+    </>
   );
 }

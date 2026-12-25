@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { UserPlus } from "lucide-react";
 import { canCreateUserWithRole, type Role } from "@coreexam/shared";
 import { Badge, Button, DataTable, Field, Input, Modal, PageHeader, Select } from "@coreexam/ui";
-import { AdminShell } from "@/components/admin-shell";
+import { useAdminUser } from "@/components/admin-shell";
+import { setCachedValue, useCachedFetch } from "@/lib/client-cache";
 
 interface UserRow {
   id: string;
@@ -20,9 +21,18 @@ interface CompanyOption {
 }
 
 export default function SystemUsersPage() {
-  const [myRole, setMyRole] = useState<Role>("system_admin");
-  const [users, setUsers] = useState<UserRow[]>([]);
-  const [companies, setCompanies] = useState<CompanyOption[]>([]);
+  const adminUser = useAdminUser();
+  const myRole: Role = adminUser?.role ?? "system_admin";
+  const { data: usersData, setData: setUsersData } = useCachedFetch<{ users: UserRow[] }>(
+    "/api/admin/users",
+    { users: [] },
+  );
+  const { data: companiesData } = useCachedFetch<{ companies: CompanyOption[] }>(
+    "/api/admin/companies",
+    { companies: [] },
+  );
+  const users = usersData.users.filter((u) => u.role !== "candidate");
+  const companies = companiesData.companies;
   const [open, setOpen] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -30,34 +40,7 @@ export default function SystemUsersPage() {
   const [role, setRole] = useState<Role>("company_admin");
   const [companyId, setCompanyId] = useState("");
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { user?: { role: Role } } | null) => {
-        if (data?.user?.role) setMyRole(data.user.role);
-      })
-      .catch(() => {});
-
-    fetch("/api/admin/users")
-      .then((res) => (res.ok ? res.json() : { users: [] }))
-      .then((data: { users?: UserRow[] }) => {
-        if (Array.isArray(data.users)) {
-          setUsers(data.users.filter((u) => u.role !== "candidate"));
-        }
-      })
-      .catch(() => {});
-
-    fetch("/api/admin/companies")
-      .then((res) => (res.ok ? res.json() : { companies: [] }))
-      .then((data: { companies?: CompanyOption[] }) => {
-        if (Array.isArray(data.companies)) {
-          setCompanies(data.companies);
-          if (data.companies[0]) setCompanyId(data.companies[0].id);
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const effectiveCompanyId = companyId || companies[0]?.id || "";
 
   const allowedRoles: Role[] = (["system_admin", "company_admin"] as const).filter((target) =>
     canCreateUserWithRole(myRole, target),
@@ -74,7 +57,7 @@ export default function SystemUsersPage() {
         email: email.trim(),
         password,
         role,
-        companyId: role === "company_admin" ? companyId || null : null,
+        companyId: role === "company_admin" ? effectiveCompanyId || null : null,
       }),
     });
     const data = (await res.json()) as { user?: UserRow; error?: string };
@@ -82,7 +65,9 @@ export default function SystemUsersPage() {
       setError(data.error ?? "Failed to create administrator");
       return;
     }
-    setUsers((prev) => [data.user!, ...prev]);
+    const next = { users: [data.user, ...usersData.users] };
+    setCachedValue("/api/admin/users", next);
+    setUsersData(next);
     setFullName("");
     setEmail("");
     setPassword("");
@@ -90,7 +75,7 @@ export default function SystemUsersPage() {
   }
 
   return (
-    <AdminShell section={myRole === "superadmin" ? "super" : "system"}>
+    <>
       <PageHeader
         title="Administrators"
         actions={
@@ -138,7 +123,7 @@ export default function SystemUsersPage() {
           </Field>
           {role === "company_admin" ? (
             <Field label="Company">
-              <Select required value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
+              <Select required value={effectiveCompanyId} onChange={(e) => setCompanyId(e.target.value)}>
                 {companies.length === 0 ? <option value="">Create a company first</option> : null}
                 {companies.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -153,6 +138,6 @@ export default function SystemUsersPage() {
           </div>
         </form>
       </Modal>
-    </AdminShell>
+    </>
   );
 }

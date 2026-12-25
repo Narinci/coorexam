@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Clock, RotateCcw, ShieldAlert, Trash2 } from "lucide-react";
 import { canPurgeNow, computeScheduledPurgeAt, formatTimeRemaining } from "@coreexam/shared";
 import { Badge, Button, DataTable, Field, PageHeader, Panel, Select } from "@coreexam/ui";
-import { AdminShell } from "@/components/admin-shell";
 
 interface TrashItem {
   id: string;
@@ -36,7 +35,7 @@ export default function TrashBinPage() {
   }
 
   return (
-    <AdminShell section="system">
+    <>
       <PageHeader title="Trash bin" />
 
       <Panel className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -89,6 +88,6 @@ export default function TrashBinPage() {
           ];
         })}
       />
-    </AdminShell>
+    </>
   );
 }

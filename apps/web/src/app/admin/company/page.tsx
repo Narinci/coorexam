@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { TrendingUp } from "lucide-react";
 import {
   Badge,
@@ -13,8 +12,8 @@ import {
   SegmentedProgress,
   StatStrip,
 } from "@coreexam/ui";
-import { AdminShell } from "@/components/admin-shell";
 import { CompanyCandidatesPanel } from "@/components/company-candidates";
+import { useCachedFetch } from "@/lib/client-cache";
 
 interface CompanyOverview {
   company: { id: string; name: string; slug: string; accentColor: string } | null;
@@ -50,24 +49,10 @@ interface CompanyOverview {
 }
 
 export default function CompanyDashboardPage() {
-  const [data, setData] = useState<CompanyOverview | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/admin/company-overview")
-      .then((res) => (res.ok ? (res.json() as Promise<CompanyOverview>) : null))
-      .then((overview) => {
-        if (active && overview) setData(overview);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data } = useCachedFetch<CompanyOverview | null>("/api/admin/company-overview", null);
 
   const companyName = data?.company?.name ?? "Company";
   const slug = data?.company?.slug ?? "company";
-  const accentColor = data?.company?.accentColor ?? "#f05a1a";
   const stats = data?.stats ?? {
     candidateCount: 0,
     examCount: 0,
@@ -88,7 +73,7 @@ export default function CompanyDashboardPage() {
   ];
 
   return (
-    <AdminShell section="company" brandTitle={companyName} accentColor={accentColor}>
+    <>
       <PageHeader
         title={companyName}
         actions={
@@ -180,6 +165,6 @@ export default function CompanyDashboardPage() {
       />
 
       {data?.company ? <CompanyCandidatesPanel companySlug={slug} companyName={companyName} /> : null}
-    </AdminShell>
+    </>
   );
 }

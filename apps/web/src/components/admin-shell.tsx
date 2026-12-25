@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3,
   Building2,
@@ -15,8 +15,23 @@ import {
 } from "lucide-react";
 import type { Role } from "@coreexam/shared";
 import { AppShell, Badge, Button, type NavLinkItem } from "@coreexam/ui";
+import { clearClientCache } from "@/lib/client-cache";
 
 export type PortalSection = "super" | "system" | "company";
+
+export interface AdminUser {
+  id: string;
+  fullName: string;
+  email: string;
+  role: Role;
+  companyId: string | null;
+}
+
+const AdminUserContext = createContext<AdminUser | null>(null);
+
+export function useAdminUser() {
+  return useContext(AdminUserContext);
+}
 
 const navBySection: Record<PortalSection, Array<{ href: string; label: string; icon: ReactNode }>> = {
   super: [
@@ -50,21 +65,27 @@ function roleToSection(role: Role): PortalSection {
   return "company";
 }
 
+function sectionFromPath(pathname: string): PortalSection {
+  if (pathname.startsWith("/admin/company")) return "company";
+  if (pathname.startsWith("/admin/system")) return "system";
+  return "super";
+}
+
 export function AdminShell({
   section,
   brandTitle,
   accentColor,
   children,
 }: {
-  section: PortalSection;
+  section?: PortalSection;
   brandTitle?: string;
   accentColor?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [activeSection, setActiveSection] = useState<PortalSection>(section);
-  const [currentUser, setCurrentUser] = useState<{ fullName: string; email: string } | null>(null);
+  const [currentUser, setCurrentUser] = useState<AdminUser | null>(null);
+  const [activeSection, setActiveSection] = useState<PortalSection>(() => section ?? sectionFromPath(pathname));
 
   useEffect(() => {
     let mounted = true;
@@ -74,12 +95,12 @@ export function AdminShell({
           router.replace("/login");
           return null;
         }
-        return res.json() as Promise<{ user?: { role: Role; fullName: string; email: string } }>;
+        return res.json() as Promise<{ user?: AdminUser }>;
       })
       .then((data) => {
         if (mounted && data?.user) {
-          if (data.user.role) setActiveSection(roleToSection(data.user.role));
-          setCurrentUser({ fullName: data.user.fullName, email: data.user.email });
+          setCurrentUser(data.user);
+          setActiveSection(roleToSection(data.user.role));
         }
       })
       .catch(() => {});
@@ -88,43 +109,50 @@ export function AdminShell({
     };
   }, [router]);
 
+  if (pathname.startsWith("/admin/super/companies/")) {
+    return <AdminUserContext.Provider value={currentUser}>{children}</AdminUserContext.Provider>;
+  }
+
   const nav: NavLinkItem[] = navBySection[activeSection].map((item) => ({
     ...item,
     active: pathname === item.href,
   }));
 
   async function signOut() {
+    clearClientCache();
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
   }
 
   return (
-    <AppShell
-      logoSrc="/narinci-logo.png"
-      brandTitle={brandTitle ?? "Coorexam"}
-      roleLabel={labels[activeSection]}
-      accentColor={accentColor}
-      nav={nav}
-      user={currentUser}
-      topRight={
-        <Badge tone={activeSection === "super" ? "accent" : "dark"}>{labels[activeSection]}</Badge>
-      }
-      renderLink={(item, className) => (
-        <Link href={item.href} className={className}>
-          {item.icon}
-          <span>{item.label}</span>
-        </Link>
-      )}
-      footer={
-        <Button variant="ghost" size="sm" className="w-full justify-start text-ink-muted" onClick={signOut}>
-          <LogOut className="h-4 w-4" />
-          Sign out
-        </Button>
-      }
-    >
-      <div key={pathname} className="page-transition space-y-6">
-        {children}
-      </div>
-    </AppShell>
+    <AdminUserContext.Provider value={currentUser}>
+      <AppShell
+        logoSrc="/narinci-logo.png"
+        brandTitle={brandTitle ?? "Coorexam"}
+        roleLabel={labels[activeSection]}
+        accentColor={accentColor}
+        nav={nav}
+        user={currentUser ? { fullName: currentUser.fullName, email: currentUser.email } : null}
+        topRight={
+          <Badge tone={activeSection === "super" ? "accent" : "dark"}>{labels[activeSection]}</Badge>
+        }
+        renderLink={(item, className) => (
+          <Link href={item.href} prefetch className={className}>
+            {item.icon}
+            <span>{item.label}</span>
+          </Link>
+        )}
+        footer={
+          <Button variant="ghost" size="sm" className="w-full justify-start text-ink-muted" onClick={signOut}>
+            <LogOut className="h-4 w-4" />
+            Sign out
+          </Button>
+        }
+      >
+        <div key={pathname} className="page-transition space-y-6">
+          {children}
+        </div>
+      </AppShell>
+    </AdminUserContext.Provider>
   );
 }

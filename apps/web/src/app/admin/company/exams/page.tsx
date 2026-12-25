@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { Badge, Button, DataTable, PageHeader } from "@coreexam/ui";
-import { AdminShell } from "@/components/admin-shell";
+import { useCachedFetch } from "@/lib/client-cache";
 
 interface ExamRow {
   id: string;
@@ -18,23 +17,11 @@ interface ExamRow {
 }
 
 export default function CompanyExamsPage() {
-  const [exams, setExams] = useState<ExamRow[]>([]);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/admin/company-overview")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { exams?: ExamRow[] } | null) => {
-        if (active && Array.isArray(data?.exams)) setExams(data.exams);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data } = useCachedFetch<{ exams: ExamRow[] }>("/api/admin/company-overview", { exams: [] });
+  const exams = data.exams;
 
   return (
-    <AdminShell section="company">
+    <>
       <PageHeader title="Exams" />
       <DataTable
         headers={["Exam", "Duration", "Submitted", "Passed", "Security", "Status", ""]}
@@ -51,6 +38,6 @@ export default function CompanyExamsPage() {
           </Link>,
         ])}
       />
-    </AdminShell>
+    </>
   );
 }
