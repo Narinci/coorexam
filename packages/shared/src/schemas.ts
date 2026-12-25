@@ -86,6 +86,7 @@ export const bulkCandidatesSchema = z.object({
       z.object({
         fullName: z.string().min(2).max(120),
         email: z.string().email(),
+        password: z.string().min(4).max(64).optional(),
       }),
     )
     .min(1)
