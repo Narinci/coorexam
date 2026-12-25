@@ -10,7 +10,7 @@ interface CandidateItem {
   id: string;
   fullName: string;
   email: string;
-  accessCode?: string;
+  password?: string;
 }
 
 export function CompanyCandidatesPanel({
@@ -26,6 +26,7 @@ export function CompanyCandidatesPanel({
   const [bulkOpen, setBulkOpen] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [bulkCount, setBulkCount] = useState(30);
   const [bulkPrefix, setBulkPrefix] = useState("candidate");
   const [bulkDomain, setBulkDomain] = useState(`${companySlug}.com`);
@@ -40,7 +41,7 @@ export function CompanyCandidatesPanel({
       .catch(() => {});
   }, [companySlug]);
 
-  async function saveCandidates(list: Array<{ fullName: string; email: string }>) {
+  async function saveCandidates(list: Array<{ fullName: string; email: string; password?: string }>) {
     setNotice(null);
     const res = await fetch("/api/admin/candidates", {
       method: "POST",
@@ -53,15 +54,22 @@ export function CompanyCandidatesPanel({
       return;
     }
     setCandidates((prev) => [...data.candidates!, ...prev]);
-    setNotice(`Saved ${data.candidates.length} candidate(s) to database. Export JSON now to save their one-time access codes.`);
+    setNotice(`Saved ${data.candidates.length} candidate(s) to database. Export JSON now to save their passwords.`);
   }
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
     if (!fullName.trim() || !email.trim()) return;
-    await saveCandidates([{ fullName: fullName.trim(), email: email.trim().toLowerCase() }]);
+    await saveCandidates([
+      {
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        ...(password.trim() ? { password: password.trim() } : {}),
+      },
+    ]);
     setFullName("");
     setEmail("");
+    setPassword("");
     setOpen(false);
   }
 
@@ -116,10 +124,10 @@ export function CompanyCandidatesPanel({
             onClick={() =>
               downloadJson(
                 `${companySlug}-candidates.json`,
-                candidates.map(({ fullName: n, email: e, accessCode: p }) => ({
+                candidates.map(({ fullName: n, email: e, password: p }) => ({
                   fullName: n,
                   email: e,
-                  accessCode: p ?? "(hashed in database)",
+                  password: p ?? "(hashed in database)",
                 })),
               )
             }
@@ -145,13 +153,13 @@ export function CompanyCandidatesPanel({
       ) : null}
 
       <DataTable
-        headers={["Full name", "Email", "One-time access code"]}
+        headers={["Full name", "Email", "Password"]}
         empty={`No candidates in ${companyName}.`}
         rows={candidates.map((c) => [
           c.fullName,
           <span key={`${c.id}-e`} className="font-mono text-xs text-ink-muted">{c.email}</span>,
           <span key={`${c.id}-c`} className="rounded-full bg-canvas px-3 py-1 font-mono text-xs font-bold text-ink">
-            {c.accessCode ?? "Stored hashed"}
+            {c.password ?? "Stored hashed"}
           </span>,
         ])}
       />
@@ -163,6 +171,9 @@ export function CompanyCandidatesPanel({
           </Field>
           <Field label="Email">
             <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="candidate@company.com" />
+          </Field>
+          <Field label="Password (optional)">
+            <Input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Leave blank to auto-generate (e.g. river4821)" />
           </Field>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>

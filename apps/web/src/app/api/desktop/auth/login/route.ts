@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { verifyPassword, verifyTokenHash } from "coorauth";
+import { verifyPassword } from "coorauth";
 import { loginSchema } from "@coreexam/shared";
 import { getDb } from "@/server/db";
 import { organizations, users } from "@/server/db/schema";
@@ -39,8 +39,7 @@ export async function POST(request: Request) {
     }
 
     const passwordOk = user.passwordHash ? await verifyPassword(parsed.data.password, user.passwordHash) : false;
-    const codeOk = user.accessCodeHash ? verifyTokenHash(parsed.data.password, user.accessCodeHash) : false;
-    if (!passwordOk && !codeOk) {
+    if (!passwordOk) {
       return Response.json({ error: "Invalid credentials" }, { status: 401 });
     }
 

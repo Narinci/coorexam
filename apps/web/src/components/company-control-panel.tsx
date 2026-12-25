@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   ArrowLeft,
+  Award,
   BarChart3,
   CalendarClock,
   CheckCircle2,
@@ -24,12 +25,14 @@ import {
 import {
   QUESTION_IMPORT_TEMPLATE,
   parseQuestionsJson,
+  resultsToCsv,
+  type CategoryAnalytics,
   type PublishQuestionInput,
   type QuestionType,
 } from "@coreexam/shared";
 import { AppShell, Badge, Button, DataTable, Field, Input, PageHeader, Panel, Select, StatStrip, Tabs, Textarea } from "@coreexam/ui";
 import { CompanyCandidatesPanel } from "./company-candidates";
-import { downloadJson } from "@/lib/download";
+import { downloadJson, downloadTextFile } from "@/lib/download";
 
 interface CompanyInfo {
   id: string;
@@ -44,6 +47,30 @@ interface CompanyExamRow {
   status: string;
   durationMinutes: number;
   maxPoints: number;
+}
+
+interface CompanyResultRow {
+  sessionId: string;
+  examId: string;
+  examTitle: string;
+  maxPoints: number;
+  candidateName: string;
+  email: string;
+  status: string;
+  earnedPoints: number | null;
+  passed: boolean | null;
+  focusViolations: number;
+  submittedAt: string | null;
+}
+
+interface CompanyStatsSummary {
+  candidateCount: number;
+  examCount: number;
+  submittedCount: number;
+  passedCount: number;
+  passRate: number;
+  averageScorePct: number;
+  totalViolations: number;
 }
 
 interface DraftCategory {
@@ -70,6 +97,17 @@ export function CompanyControlPanel({
 }) {
   const [section, setSection] = useState("exams");
   const [exams, setExams] = useState<CompanyExamRow[]>(initialExams);
+  const [results, setResults] = useState<CompanyResultRow[]>([]);
+  const [categoryStats, setCategoryStats] = useState<CategoryAnalytics[]>([]);
+  const [stats, setStats] = useState<CompanyStatsSummary>({
+    candidateCount: 0,
+    examCount: initialExams.length,
+    submittedCount: 0,
+    passedCount: 0,
+    passRate: 0,
+    averageScorePct: 0,
+    totalViolations: 0,
+  });
   const [currentUser, setCurrentUser] = useState<{ fullName: string; email: string } | null>(null);
 
   const questionFileRef = useRef<HTMLInputElement>(null);
@@ -120,10 +158,27 @@ export function CompanyControlPanel({
         }
       })
       .catch(() => {});
+    fetch(`/api/admin/company-overview?companySlug=${encodeURIComponent(company.slug)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            stats?: CompanyStatsSummary;
+            results?: CompanyResultRow[];
+            categoryStats?: CategoryAnalytics[];
+          } | null,
+        ) => {
+          if (!active || !data) return;
+          if (data.stats) setStats(data.stats);
+          if (Array.isArray(data.results)) setResults(data.results);
+          if (Array.isArray(data.categoryStats)) setCategoryStats(data.categoryStats);
+        },
+      )
+      .catch(() => {});
     return () => {
       active = false;
     };
-  }, []);
+  }, [company.slug]);
 
   const totalDurationMinutes = durationDays * 1440 + durationHours * 60 + durationMinutes;
   const assignedPoints = questions.reduce((s, q) => s + q.points, 0);
@@ -290,6 +345,7 @@ export function CompanyControlPanel({
       ? [{ href: "create", label: "Create exam", active: section === "create", icon: <FilePlus2 className="h-4 w-4" /> }]
       : []),
     { href: "candidates", label: "Candidates", active: section === "candidates", icon: <Users className="h-4 w-4" /> },
+    { href: "results", label: "Results", active: section === "results", icon: <Award className="h-4 w-4" /> },
     { href: "stats", label: "Statistics", active: section === "stats", icon: <BarChart3 className="h-4 w-4" /> },
   ];
 
@@ -339,7 +395,9 @@ export function CompanyControlPanel({
                 ? `Create exam`
                 : section === "candidates"
                   ? "Candidates"
-                  : "Statistics"
+                  : section === "results"
+                    ? "Results"
+                    : "Statistics"
           }
           actions={
             section === "exams" && canManageExams ? (
@@ -692,12 +750,90 @@ export function CompanyControlPanel({
             </div>
           ) : null}
 
+          {section === "results" ? (
+            <div className="page-transition space-y-4">
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={results.length === 0}
+                  onClick={() => downloadJson(`${company.slug}-results.json`, results)}
+                >
+                  <Download className="h-4 w-4" />
+                  Export JSON
+                </Button>
+                <Button
+                  variant="dark"
+                  size="sm"
+                  disabled={results.length === 0}
+                  onClick={() =>
+                    downloadTextFile(
+                      `${company.slug}-results.csv`,
+                      resultsToCsv(
+                        results.map((r) => ({
+                          candidateName: r.candidateName,
+                          email: r.email,
+                          autoPoints: r.earnedPoints ?? 0,
+                          manualPoints: 0,
+                          maxPoints: r.maxPoints,
+                          status: r.passed ? "Passed" : "Failed",
+                          submittedAt: r.submittedAt ?? "",
+                        })),
+                      ),
+                      "text/csv",
+                    )
+                  }
+                >
+                  <Download className="h-4 w-4" />
+                  Export CSV
+                </Button>
+              </div>
+              <DataTable
+                headers={["Candidate", "Email", "Exam", "Score", "Violations", "Outcome", "Submitted"]}
+                empty="No submitted exams yet."
+                rows={results.map((r) => [
+                  r.candidateName,
+                  <span key={`${r.sessionId}-e`} className="font-mono text-xs text-ink-muted">{r.email}</span>,
+                  <Link key={`${r.sessionId}-ex`} href={`/admin/exams/${r.examId}`} className="font-bold text-ink hover:underline">
+                    {r.examTitle}
+                  </Link>,
+                  <span key={`${r.sessionId}-s`} className="font-mono text-xs font-bold">
+                    {r.earnedPoints ?? 0} / {r.maxPoints}
+                  </span>,
+                  <span key={`${r.sessionId}-v`} className="font-mono text-xs">{r.focusViolations}</span>,
+                  <Badge key={`${r.sessionId}-o`} tone={r.passed ? "live" : "danger"}>
+                    {r.passed ? "Passed" : "Failed"}
+                  </Badge>,
+                  <span key={`${r.sessionId}-t`} className="font-mono text-xs text-ink-muted">
+                    {r.submittedAt ? new Date(r.submittedAt).toLocaleString() : "-"}
+                  </span>,
+                ])}
+              />
+            </div>
+          ) : null}
+
           {section === "stats" ? (
-            <DataTable
-              headers={["Category", "Questions", "Attempts", "Wrong answers", "Accuracy"]}
-              empty="No category analytics data yet."
-              rows={[]}
-            />
+            <div className="page-transition space-y-6">
+              <StatStrip
+                items={[
+                  { label: "Submitted", value: stats.submittedCount },
+                  { label: "Passed", value: stats.passedCount },
+                  { label: "Pass rate", value: `${stats.passRate}%` },
+                  { label: "Average score", value: `${stats.averageScorePct}%` },
+                ]}
+              />
+              <DataTable
+                headers={["Category", "Questions", "Attempts", "Wrong answers", "Accuracy"]}
+                empty="No category analytics data yet."
+                rows={categoryStats.map((c) => [
+                  c.categoryName,
+                  <span key={`${c.categoryId}-q`} className="font-mono text-xs">{c.questionCount}</span>,
+                  <span key={`${c.categoryId}-a`} className="font-mono text-xs">{c.totalAttempts}</span>,
+                  <span key={`${c.categoryId}-w`} className="font-mono text-xs">{c.wrongCount}</span>,
+                  <span key={`${c.categoryId}-p`} className="font-mono text-xs font-bold">{c.accuracyPercent}%</span>,
+                ])}
+              />
+            </div>
           ) : null}
       </div>
     </AppShell>

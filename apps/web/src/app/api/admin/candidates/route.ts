@@ -1,11 +1,37 @@
+import { randomInt } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
-import { generateAccessCode, hashToken } from "coorauth";
+import { hashPassword } from "coorauth";
 import { bulkCandidatesSchema, canCreateUserWithRole, type Role } from "@coreexam/shared";
 import { getDb } from "@/server/db";
 import { organizations, users } from "@/server/db/schema";
 import { requireWebAccess } from "@/server/auth";
 import { recordAuditLog } from "@/server/audit";
 import { badRequest, errorResponse } from "@/server/http";
+
+const PASSWORD_WORDS = [
+  "amber",
+  "cedar",
+  "coral",
+  "delta",
+  "frost",
+  "hazel",
+  "ivory",
+  "linen",
+  "maple",
+  "olive",
+  "pearl",
+  "river",
+  "slate",
+  "solar",
+  "stone",
+  "tiger",
+];
+
+function generateSimplePassword(): string {
+  const word = PASSWORD_WORDS[randomInt(0, PASSWORD_WORDS.length)];
+  const digits = randomInt(1000, 9999);
+  return `${word}${digits}`;
+}
 
 export async function GET(request: Request) {
   try {
@@ -61,11 +87,12 @@ export async function POST(request: Request) {
     }
     if (!companyId) return badRequest("Missing company");
 
-    const created: Array<{ id: string; fullName: string; email: string; accessCode: string }> = [];
+    const created: Array<{ id: string; fullName: string; email: string; password: string }> = [];
     for (const item of parsed.data.candidates) {
-      const accessCode = generateAccessCode(8);
+      const password = item.password?.trim() || generateSimplePassword();
       const email = item.email.trim().toLowerCase();
       try {
+        const passwordHash = await hashPassword(password);
         const [row] = await db
           .insert(users)
           .values({
@@ -73,10 +100,11 @@ export async function POST(request: Request) {
             fullName: item.fullName.trim(),
             email,
             role: "candidate",
-            accessCodeHash: hashToken(accessCode),
+            passwordHash,
+            accessCodeHash: null,
           })
           .returning({ id: users.id, fullName: users.fullName, email: users.email });
-        created.push({ ...row, accessCode });
+        created.push({ ...row, password });
       } catch {
       }
     }
