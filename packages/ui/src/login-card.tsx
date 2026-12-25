@@ -51,8 +51,8 @@ export function LoginCard({
 
   return (
     <div className="page-transition flex min-h-screen items-center justify-center bg-canvas p-4 lg:p-8">
-      <div className="grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-border/70 bg-surface shadow-[var(--shadow-card)] lg:grid-cols-12">
-        <section className="relative flex flex-col justify-between overflow-hidden bg-ink p-8 text-white lg:col-span-5 lg:p-10">
+      <div className="grid min-h-[600px] w-full max-w-5xl overflow-hidden rounded-[28px] border border-border/70 bg-surface shadow-[var(--shadow-card)] lg:min-h-[680px] lg:grid-cols-12">
+        <section className="relative flex min-h-[260px] flex-col justify-between overflow-hidden bg-ink p-8 text-white lg:col-span-5 lg:min-h-0 lg:p-12">
           {backgroundImageSrc ? (
             <>
               <img
