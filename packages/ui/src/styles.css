@@ -46,7 +46,7 @@
   --color-status-warn-bg: var(--status-warn-bg);
   --color-status-danger: var(--status-danger);
   --color-status-danger-bg: var(--status-danger-bg);
-  --font-sans: var(--font-grotesk, "Space Grotesk"), "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta, "Plus Jakarta Sans"), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-code, "JetBrains Mono"), "JetBrains Mono", ui-monospace, monospace;
 }
 

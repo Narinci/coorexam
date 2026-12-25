@@ -4,10 +4,10 @@ import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from "re
 import { AlertTriangle } from "lucide-react";
 import { Button } from "./button";
 import { Field, Input } from "./input";
-import { BrandMark } from "./shell";
 
 export function LoginCard({
   logoSrc,
+  backgroundImageSrc = "/login-bg.jpeg",
   brandTitle = "Coorexam",
   headline = "Coorexam",
   description = "Cooperative examination and assessment platform.",
@@ -22,6 +22,7 @@ export function LoginCard({
   onSubmit,
 }: {
   logoSrc: string;
+  backgroundImageSrc?: string;
   brandTitle?: string;
   headline?: string;
   description?: string;
@@ -51,16 +52,30 @@ export function LoginCard({
   return (
     <div className="page-transition flex min-h-screen items-center justify-center bg-canvas p-4 lg:p-8">
       <div className="grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-border/70 bg-surface shadow-[var(--shadow-card)] lg:grid-cols-12">
-        <section className="flex flex-col justify-between bg-surface-subtle p-8 lg:col-span-5 lg:p-10">
-          <div className="flex items-center justify-between gap-3">
-            <BrandMark logoSrc={logoSrc} title={brandTitle} />
+        <section className="relative flex flex-col justify-between overflow-hidden bg-ink p-8 text-white lg:col-span-5 lg:p-10">
+          {backgroundImageSrc ? (
+            <>
+              <img
+                src={backgroundImageSrc}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#14181f]/80 via-[#14181f]/55 to-[#14181f]/85" />
+            </>
+          ) : null}
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 rounded-full bg-white/15 px-3 py-1.5 backdrop-blur-md">
+              <img src={logoSrc} alt={brandTitle} className="h-6 w-6 shrink-0 rounded-lg object-contain" />
+              <span className="truncate text-sm font-bold tracking-[-0.02em] text-white">{brandTitle}</span>
+            </div>
             {statusBadge}
           </div>
-          <div className="my-12 space-y-4">
-            <h1 className="text-4xl font-bold leading-[1.06] tracking-[-0.04em] text-ink">{headline}</h1>
-            <p className="text-sm font-medium leading-relaxed text-ink-muted">{description}</p>
+          <div className="relative z-10 my-12 space-y-4">
+            <h1 className="text-4xl font-extrabold leading-[1.06] tracking-[-0.04em] text-white">{headline}</h1>
+            <p className="text-sm font-medium leading-relaxed text-white/80">{description}</p>
           </div>
-          <div />
+          <div className="relative z-10" />
         </section>
 
         <section className="flex items-center justify-center bg-surface p-8 lg:col-span-7 lg:p-12">
